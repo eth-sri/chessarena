@@ -373,12 +373,8 @@ select {
 }
 #title {
   flex-wrap: wrap;
-  gap: 6px 12px;
-}
-.versus {
-  font-size: 0.65em;
-  letter-spacing: 0;
-  color: var(--dim);
+  gap: 6px 0.3em;
+  font-weight: 400;
 }
 .side {
   flex: none;
@@ -475,7 +471,7 @@ select {
 #score {
   font-size: 25px;
   letter-spacing: -0.04em;
-  font-weight: 620;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 #finish {
