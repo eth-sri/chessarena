@@ -23,7 +23,10 @@ function seekPosition(i) {
 }
 function initReview() {
   sprites.onload = () => {
-    if (review) showPosition();
+    if (review) {
+      showPosition();
+      progress();
+    }
   };
   sprites.src = "pieces.png";
   const graph = $("evaluation");
@@ -183,7 +186,7 @@ function drawPlot() {
   chart.setAttribute("aria-valuenow", active);
   chart.setAttribute("aria-valuetext", label(active));
 }
-function diagram(fen, move, arrow, canvas = $("diagram"), colors = current.tiles) {
+function diagram(fen, move, arrow, canvas = $("diagram"), colors = current.tiles, check = false) {
   const [pale, deep] = colors;
   const c = canvas.getContext("2d"),
     cells = fen.split(" ")[0].split("/");
@@ -199,6 +202,7 @@ function diagram(fen, move, arrow, canvas = $("diagram"), colors = current.tiles
       const name = files[i] + (8 - j),
         light = (j + i) % 2 === 0;
       c.fillStyle = move?.includes(name) ? (light ? "#b2f5ef" : "#5ccecb") : light ? pale : deep;
+      if (check && pieces[i] === (fen.split(" ")[1] === "w" ? "K" : "k")) c.fillStyle = "#ee8797";
       c.fillRect(i * 80, j * 80, 80, 80);
       const piece = pieces[i],
         k = "pnbrqk".indexOf(piece.toLowerCase());

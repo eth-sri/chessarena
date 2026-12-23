@@ -99,73 +99,56 @@ let current = null,
   camera = "overview",
   loadingCamera = null,
   section = "";
-// Stack the same MP4 panels on narrow screens. Keep a single playback clock.
+// Keep the native video visible at every width. Copying a hidden video to
+// a canvas can give mobile browsers an empty frame even during playback.
 const small = matchMedia("(max-width:650px)");
 const narrowLibrary = matchMedia("(max-width:900px)");
+const freeze = $("freeze"), mobile = $("mobile");
 let shelfScroll = 0;
-const freeze = $("freeze"),
-  canvas = $("mobile"),
-  ctx = canvas.getContext("2d");
-const poster = new Image();
-let nextFrame = null;
-function composeMobile() {
-  if (canvas.hidden || !current) return;
-  const source = !freeze.hidden ? freeze : v.readyState >= 2 ? v : poster;
-  if (source === poster && (!poster.complete || !poster.naturalWidth)) return;
-  // Source rectangles are specified on the original 1632 × 704 layout.
-  // The poster, frozen canvas and smaller web movies use different resolutions.
-  const sx = (source.videoWidth || source.naturalWidth || source.width) / 1632;
-  const sy = (source.videoHeight || source.naturalHeight || source.height) / 704;
-  const panel = (x, y, w, h, ...dest) => ctx.drawImage(source, x*sx, y*sy, w*sx, h*sy, ...dest);
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, 1152, 1376);
-  panel(0, 0, 1152, 704, 0, 0, 1152, 704);
-  panel(1176, 136, 432, 432, 24, 736, 610, 610);
-  // The name strips in the wide video are too small to read on a phone.
-  // Keep the actual recorded clocks and re-typeset the two names beside the board.
-  for (const [i, side] of ["black", "white"].entries()) {
-    const y = 876 + i * 290;
-    const name = playerName(current.report, side);
-    ctx.beginPath();
-    ctx.arc(689, y, 13, 0, Math.PI * 2);
-    ctx.fillStyle = i ? "#f5f4ef" : "#090a0c";
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = "#000";
-    ctx.stroke();
-    ctx.font = "39px " + uiFont;
-    ctx.fillStyle = "#000";
-    ctx.textBaseline = "middle";
-    ctx.fillText(name, 722, y, 410);
-    panel(1374, i * 568 + 57, 236, 64, 675, y + 42, 380, 103);
+function bankTime(seconds) {
+  const n = Math.ceil(Math.max(0, seconds));
+  const hours = Math.floor(n / 3600);
+  return (hours ? hours + ":" : "") + clock(n % 3600).padStart(5, "0");
+}
+function mobileStatus(t, committed) {
+  if (mobile.hidden || !review) return;
+  // Use only adjudicated positions. The last attempted move can be illegal.
+  const ply = Math.min(committed, review.moves.length);
+  const board = $("mobileBoard"), pos = review.positions[ply], move = review.moves[ply - 1];
+  if (sprites.naturalWidth && board.dataset.ply !== String(ply)) {
+    diagram(pos.fen, move?.uci, null, board, current.tiles, /[+#]$/.test(move?.san));
+    board.dataset.ply = ply;
   }
-  if (!v.paused && !v.ended && nextFrame === null) {
-    const draw = () => {
-      nextFrame = null;
-      composeMobile();
-    };
-    nextFrame = v.requestVideoFrameCallback
-      ? v.requestVideoFrameCallback(draw)
-      : requestAnimationFrame(draw);
+  const { timing, turns, report } = current;
+  const practice = timing.exploration.find(p => t >= p.start && t < p.reset);
+  const chapter = timing.chapters[committed];
+  const running = chapter && t >= chapter.start && t < chapter.verdict;
+  const active = practice?.side ?? (running ? turns[committed].side : null);
+  for (const side of ["black", "white"]) {
+    let seconds = turns[committed - 1]?.clocks_s[side] ?? report.limits.seconds;
+    if (side === active) {
+      // Stop charging when play ends, including the hold before the verdict.
+      if (practice) seconds = report.limits.exploration_seconds;
+      const start = practice?.start ?? chapter.start;
+      const elapsed = practice?.elapsed_s ?? turns[committed].elapsed_s;
+      seconds -= Math.min(elapsed, t - start);
+    }
+    const bank = $(side + "Bank"), text = bankTime(seconds);
+    if (bank.textContent !== text) bank.textContent = text;
+    bank.classList.toggle("active", side === active);
   }
 }
 function layout() {
-  const stack = small.matches && !!current?.timing && !document.fullscreenElement;
+  // A visitor with older cached game data still gets the full native movie.
+  const stack = small.matches && !document.fullscreenElement && !!review &&
+    current?.report.limits.exploration_seconds != null &&
+    current.turns.every(turn => turn.clocks_s && turn.elapsed_s != null);
   $("screen").classList.toggle("portrait", stack);
-  canvas.hidden = !stack;
-  if (!stack) cancelMobileFrame();
-  composeMobile();
+  mobile.hidden = !stack;
+  if (stack) progress();
 }
-function cancelMobileFrame() {
-  if (nextFrame === null) return;
-  if (v.cancelVideoFrameCallback) v.cancelVideoFrameCallback(nextFrame);
-  else cancelAnimationFrame(nextFrame);
-  nextFrame = null;
-}
-poster.onload = composeMobile;
 small.addEventListener("change", layout);
 document.addEventListener("fullscreenchange", layout);
-v.addEventListener("loadeddata", composeMobile);
 function initShelfResize() {
   const games = $("games"), shelf = $("shelf"), handle = $("splitter");
   const key = "physicalChessArena.shelfWidth";
@@ -437,7 +420,7 @@ function followsPlayback() {
 }
 function progress() {
   if (!current) return;
-  const t = v.currentTime || 0,
+  const t = v.currentTime || loadingCamera?.time || 0,
     len = current.timing?.duration || 0,
     timed = followsPlayback();
   if (len) {
@@ -460,6 +443,7 @@ function progress() {
     : position;
   gameMessages(current, replayReplies, timed ? t : position, !timed);
   syncReview(committed);
+  mobileStatus(t, committed);
   $("prev").disabled = !position;
   $("next").disabled = position === current.turns.length;
   const practicing = timed && t < (current.timing.game_start || 0);
@@ -490,7 +474,6 @@ function playState() {
     freeze.hidden = true;
     loadingCamera = null;
   }
-  composeMobile();
   const paused = v.paused || v.ended;
   $("play").replaceChildren(icon(paused ? "play" : "pause"));
   $("play").setAttribute("aria-label", paused ? "Play" : "Pause");
@@ -511,7 +494,6 @@ function cameraOptions() {
   }
 }
 function loadCamera(view, time, resume) {
-  cancelMobileFrame();
   loadingCamera = { time, resume };
   camera = view;
   const filename = current.views?.[view] || "game.mp4";
@@ -527,9 +509,11 @@ function chooseCamera(view) {
   if (view !== "overview" && !current.views?.[view]) return;
   if (view !== camera || v.error) {
     // Keep the diagram and clocks visible until the new angle reaches this frame.
-    if (freeze.hidden && v.readyState >= 2) {
-      freeze.getContext("2d").drawImage(v, 0, 0, freeze.width, freeze.height);
-      freeze.hidden = false;
+    if (mobile.hidden && freeze.hidden && v.readyState >= 2) {
+      try {
+        freeze.getContext("2d").drawImage(v, 0, 0, freeze.width, freeze.height);
+        freeze.hidden = false;
+      } catch { /* Snapshotting is optional. Always allow the camera switch. */ }
     }
     v.removeAttribute("poster");
     v.preload = "auto";
@@ -567,8 +551,8 @@ function select(g) {
   $("empty").hidden = !!g;
   $("match").hidden = !g;
   if (!g) {
-    cancelMobileFrame();
     loadingCamera = null;
+    mobile.hidden = true;
     review = null;
     return;
   }
@@ -623,7 +607,13 @@ function select(g) {
   $("moves").replaceChildren();
   freeze.hidden = true;
   v.preload = "none";
-  poster.src = v.poster = "data/" + g.id + "/poster.webp";
+  delete $("mobileBoard").dataset.ply;
+  for (const side of ["black", "white"]) {
+    const name = $(side + "Player");
+    name.replaceChildren();
+    playerLabel(name, r, side);
+  }
+  v.poster = "data/" + g.id + "/poster.webp";
   loadCamera("overview", 0, false);
   $("seek").max = g.timing.duration;
   if (!chapters.hidden) {
@@ -686,7 +676,7 @@ async function route() {
     $("retry").hidden = true;
     buildShelf();
     try {
-      const response = await fetch("data/" + choice.id + "/game.json");
+      const response = await fetch("data/" + choice.id + "/game.json?v=2");
       if (!response.ok) throw Error(response.status);
       const payload = await response.json();
       // Do not let a slow response replace a more recent game selection.
@@ -774,7 +764,7 @@ $("seek").oninput = () => {
   seekVideo(Number($("seek").value));
   progress();
 };
-$("play").onclick = $("start").onclick = canvas.onclick = v.onclick = toggle;
+$("play").onclick = $("start").onclick = mobile.onclick = v.onclick = toggle;
 $("fullscreen").onclick = () =>
   document.fullscreenElement
     ? document.exitFullscreen()
