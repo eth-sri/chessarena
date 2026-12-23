@@ -223,9 +223,16 @@ function initShelfResize() {
     if (!handle.classList.contains("dragging")) resize(preferred);
   }).observe(games);
 }
+function fillSetupFilter(id, values, label) {
+  const codes = [...new Set(values.filter(Boolean))];
+  codes.sort((a, b) => label(a).localeCompare(label(b)));
+  for (const code of codes) $(id).add(new Option(label(code), code));
+}
 function buildShelf() {
   const q = $("query").value.trim().toLowerCase();
   const target = $("why").value;
+  const embodiment = $("embodimentFilter").value;
+  const pieces = $("pieceFilter").value;
   const simulator = $("physics").value;
   const renderer = $("rendererFilter").value;
   const light = $("lightFilter").value;
@@ -234,6 +241,8 @@ function buildShelf() {
   list.replaceChildren();
   const filtered = data.games.filter((g) => {
     const r = g.report;
+    if (embodiment && r.setup.white !== embodiment && r.setup.black !== embodiment) return false;
+    if (pieces && r.setup.pieces !== pieces) return false;
     if (simulator && simulator !== r.setup.simulator) return false;
     if (renderer && renderer !== (r.setup.renderer ?? "mujoco")) return false;
     if (light && light !== (r.setup.lighting ?? "venue")) return false;
@@ -743,8 +752,12 @@ function disclosure(button) {
   };
 }
 disclosure($("setupToggle"));
-$("query").oninput = buildShelf;
-$("filterbar").onchange = buildShelf;
+function filterGames() {
+  $("library").scrollTop = 0;
+  buildShelf();
+}
+$("query").oninput = filterGames;
+$("filterbar").onchange = filterGames;
 $("filters").onclick = () => {
   $("filterbar").hidden = !$("filterbar").hidden;
   $("filters").setAttribute("aria-expanded", String(!$("filterbar").hidden));
@@ -752,7 +765,7 @@ $("filters").onclick = () => {
 $("clear").onclick = () => {
   $("query").value = "";
   for (const filter of $("filterbar").querySelectorAll("select")) filter.value = "";
-  buildShelf();
+  filterGames();
 };
 $("prev").onclick = () => jump(position - 1);
 $("next").onclick = () => jump(position + 1);
@@ -831,6 +844,10 @@ highlight.onclose = () => {
   clip.load();
 };
 $("retry").onclick = route;
+const setups = data.games.map(game => game.report.setup);
+fillSetupFilter("embodimentFilter", setups.flatMap(s => [s.white, s.black]),
+  code => code === "iiwa" ? "iiwa + Shadow Hand" : arm(code));
+fillSetupFilter("pieceFilter", setups.map(s => s.pieces), designName);
 $("why").add(new Option("All results", ""));
 for (const result of [...new Set(data.games.map(g => resultKey(g.report)))].sort()) {
   $("why").add(new Option(reason({ reason: result }), result));

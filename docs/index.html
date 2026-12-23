@@ -12,7 +12,7 @@
 <script defer src="catalogue.js"></script>
 <script defer src="messages.js?v=c92ef82e0b"></script>
 <script defer src="review.js?v=c4381b5084"></script>
-<script defer src="app.js?v=c7b02c0b77"></script>
+<script defer src="app.js?v=1cf5f38a04"></script>
 </head>
 <body>
 <header><div class="top">
@@ -36,9 +36,11 @@
 </section>
 <section id="games" class="layout" hidden>
 <aside id="shelf">
-<div class="row libraryhead"><h2>Game library</h2><button class="plain" id="filters" aria-label="Filter games" title="Filter games" aria-expanded="false"><i data-icon="filter"></i></button></div>
-<label class="search"><i data-icon="search"></i><input id="query" type="search" autocomplete="off" placeholder="Search games" aria-label="Search games by model, venue, piece set, simulator, renderer, lighting or result"></label>
+<div class="row libraryhead"><h2>Game library</h2><button class="plain" id="filters" aria-controls="filterbar" aria-label="Filter games" title="Filter games" aria-expanded="false"><i data-icon="filter"></i></button></div>
+<label class="search"><i data-icon="search"></i><input id="query" type="search" autocomplete="off" placeholder="Search games" aria-label="Search games by model, venue, embodiment, piece type, simulator, renderer, lighting or result"></label>
 <div id="filterbar" hidden>
+<select id="embodimentFilter" aria-label="Filter games by embodiment"><option value="">All embodiments</option></select>
+<select id="pieceFilter" aria-label="Filter games by piece type"><option value="">All piece types</option></select>
 <select id="physics" aria-label="Filter games by simulator"><option value="">All simulators</option></select>
 <select id="rendererFilter" aria-label="Filter games by renderer"><option value="">All renderers</option><option value="mujoco">MuJoCo</option><option value="studio">Studio</option><option value="ink">Ink</option></select>
 <select id="lightFilter" aria-label="Filter games by lighting"><option value="">All lighting</option><option value="venue">Venue lighting</option><option value="daylight">Daylight</option><option value="sunset">Sunset</option><option value="moonlight">Moonlight</option></select>
