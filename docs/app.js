@@ -645,7 +645,7 @@ function select(g) {
   display();
 }
 const launchFilm = $("launchFilm");
-$("startFilm").onclick = () => {
+if (launchFilm) $("startFilm").onclick = () => {
   $("startFilm").hidden = true;
   launchFilm.controls = true;
   launchFilm.focus({ preventScroll: true });
@@ -655,8 +655,8 @@ let navigation = 0;
 async function route() {
   const token = ++navigation;
   const [tab, id] = location.hash.slice(1).split("/");
-  section = ["games", "blog"].includes(tab) ? tab : "home";
-  if (section !== "blog") launchFilm.pause();
+  section = "games";
+  if (section !== "blog") launchFilm?.pause();
   else if (!launchFilm.poster) launchFilm.poster = launchFilm.dataset.poster;
   for (const name of ["home", "games", "blog"]) $(name).hidden = section !== name;
   for (const link of document.querySelectorAll("[data-tab]")) {
@@ -820,7 +820,7 @@ document.onkeydown = (e) => {
 };
 initReview();
 let citationTimer;
-$("copyCitation").onclick = async () => {
+if ($("copyCitation")) $("copyCitation").onclick = async () => {
   const button = $("copyCitation"), source = $("bibtex");
   clearTimeout(citationTimer);
   try {
@@ -867,5 +867,4 @@ for (const result of [...new Set(data.games.map(g => resultKey(g.report)))].sort
   $("why").add(new Option(reason({ reason: result }), result));
 }
 initShelfResize();
-ratings();
 route();
