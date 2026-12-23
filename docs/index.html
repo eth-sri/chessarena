@@ -8,11 +8,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self' https://files.sri.inf.ethz.ch; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'">
 <title>Embodied Chess Arena</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=662fd1a738">
+<link rel="stylesheet" href="style.css?v=7e36cda552">
 <script defer src="catalogue.js"></script>
 <script defer src="messages.js?v=c92ef82e0b"></script>
-<script defer src="review.js?v=39da123f81"></script>
-<script defer src="app.js?v=0170bb5897"></script>
+<script defer src="review.js?v=c4381b5084"></script>
+<script defer src="app.js?v=c7b02c0b77"></script>
 </head>
 <body>
 <header><div class="top">
@@ -27,9 +27,6 @@
 <a href="#games" data-tab="games"><i data-icon="film"></i>Games</a>
 <a href="#blog" data-tab="blog"><i data-icon="book"></i>Blog</a>
 </nav>
-<div class="source">
-<button id="engineToggle" role="switch" aria-checked="true" title="Show engine analysis" hidden>Engine<span aria-hidden="true"></span></button>
-</div>
 </div></header>
 <main>
 <noscript>Enable JavaScript to explore the ratings and watch games.</noscript>
@@ -96,9 +93,6 @@
 </div>
 <div id="moves" aria-label="Jump to a move"></div>
 <section id="review" aria-labelledby="reviewTitle">
-<button class="analysisToggle" id="reviewToggle" aria-controls="reviewPane" aria-expanded="false">
-<span>Stockfish analysis</span><span id="reviewScore"></span><i data-icon="chevron"></i>
-</button>
 <h2 class="logHead" id="reviewTitle">Stockfish analysis</h2>
 <p id="reviewStatus"></p>
 <div id="reviewPane" hidden>
@@ -116,6 +110,7 @@
 <div id="variations"></div>
 </div></div>
 </div></section>
+<p class="pieceCredit">Chess pieces by <a href="https://commons.wikimedia.org/wiki/File:Chess_plt45.svg">Colin M. L. Burnett</a> via <a href="https://python-chess.readthedocs.io/en/latest/svg.html">python-chess</a>, rasterized under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></p>
 </article>
 <div id="empty" class="empty" hidden role="status"><i data-icon="film"></i><h2 id="loading">Loading game…</h2><button id="retry" hidden>Try again</button></div>
 </section>
@@ -187,7 +182,6 @@
 </main>
 <footer>
 <a href="https://github.com/eth-sri/chessarena">GitHub</a>
-<span>Chess pieces by <a href="https://commons.wikimedia.org/wiki/File:Chess_plt45.svg">Colin M. L. Burnett</a> via <a href="https://python-chess.readthedocs.io/en/latest/svg.html">python-chess</a>, rasterized under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></span>
 </footer>
 <dialog id="highlight" aria-labelledby="clipTitle">
 <div class="row"><h2 id="clipTitle"></h2><button id="closeClip" class="plain" aria-label="Close highlight" autofocus><i data-icon="close"></i></button></div>

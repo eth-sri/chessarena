@@ -1,4 +1,5 @@
 const arenaName = document.title;
+const uiFont = getComputedStyle(document.body).fontFamily;
 const $ = (id) => document.getElementById(id);
 const paths = {
   book: "M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14",
@@ -132,7 +133,7 @@ function composeMobile() {
     ctx.lineWidth = 3;
     ctx.strokeStyle = "#000";
     ctx.stroke();
-    ctx.font = "600 39px system-ui, sans-serif";
+    ctx.font = "39px " + uiFont;
     ctx.fillStyle = "#000";
     ctx.textBaseline = "middle";
     ctx.fillText(name, 722, y, 410);
@@ -586,7 +587,6 @@ function select(g) {
   }
   const info = $("meta");
   $("setupToggle").setAttribute("aria-expanded", "false");
-  $("reviewToggle").setAttribute("aria-expanded", "false");
   info.replaceChildren();
   const infoItems = [
     ["film", g.venue],
@@ -659,7 +659,6 @@ async function route() {
   }
   const listed = data.games.find(g => g.id === id);
   const browsing = narrowLibrary.matches && !listed;
-  $("engineToggle").hidden = section !== "games" || browsing;
   document.title = section === "home" ? arenaName : cap(section) + " | " + arenaName;
   if (section !== "games") {
     v.pause();
@@ -744,7 +743,6 @@ function disclosure(button) {
   };
 }
 disclosure($("setupToggle"));
-disclosure($("reviewToggle"));
 $("query").oninput = buildShelf;
 $("filterbar").onchange = buildShelf;
 $("filters").onclick = () => {
@@ -808,29 +806,9 @@ document.onkeydown = (e) => {
     toggle();
   }
 };
-const enginePreference = "physicalChessArena.engine";
-let engineEnabled = true;
-try {
-  engineEnabled = localStorage.getItem(enginePreference) !== "off";
-} catch {}
-$("engineToggle").setAttribute("aria-checked", String(engineEnabled));
-function switchEngine(enabled) {
-  if (enabled === engineEnabled) return;
-  engineEnabled = enabled;
-  $("engineToggle").setAttribute("aria-checked", String(enabled));
-  if (current) loadReview(current);
-}
-$("engineToggle").onclick = () => {
-  switchEngine(!engineEnabled);
-  try {
-    localStorage.setItem(enginePreference, engineEnabled ? "on" : "off");
-  } catch {}
-};
-window.addEventListener("storage", (e) => {
-  if (e.key === enginePreference) switchEngine(e.newValue !== "off");
-});
 initReview();
 const highlight = $("highlight");
+highlight.append(document.querySelector("#match .pieceCredit").cloneNode(true));
 const clip = $("clipVideo");
 for (const link of document.querySelectorAll("a[data-game]")) {
   link.onclick = (event) => {

@@ -63,9 +63,7 @@ function loadReview(game) {
   game.turns.forEach((turn, i) => {
     $("moves").children[i + 1].title = turn.uci || reason(game.report);
   });
-  $("reviewScore").textContent = "";
-  $("reviewToggle").hidden = true;
-  $("review").hidden = !engineEnabled || !game.analysis;
+  $("review").hidden = !game.analysis;
   if ($("review").hidden) return;
   $("reviewStatus").textContent = "Loading analysis…";
   try {
@@ -80,7 +78,6 @@ function loadReview(game) {
     review = data;
     $("reviewStatus").textContent = "";
     $("reviewPane").hidden = false;
-    $("reviewToggle").hidden = false;
     $("evaluation").setAttribute("aria-valuemax", data.moves.length);
     data.moves.forEach((m, i) => {
       const b = $("moves").children[i + 1];
@@ -149,7 +146,7 @@ function drawPlot() {
   c.stroke();
   c.setLineDash([]);
   c.fillStyle = "#000";
-  c.font = "12px system-ui";
+  c.font = "12px " + uiFont;
   c.fillText("White", 14, 20);
   c.fillText("Black", 14, h - 12);
   line();
@@ -218,7 +215,7 @@ function diagram(fen, move, arrow, canvas = $("diagram"), colors = current.tiles
           80,
         );
       c.fillStyle = "#000";
-      c.font = "17px system-ui";
+      c.font = "17px " + uiFont;
       if (!i) c.fillText(8 - j, 3, j * 80 + 18);
       if (j === 7) c.fillText(files[i], i * 80 + 66, 636);
     }
@@ -258,7 +255,6 @@ function showPosition() {
   if (m && !stopped) add(header, "span", "grade", m.grade);
   $("numberEval").textContent =
     (previous && !stopped ? evaluation(previous) + " → " : "") + evaluation(p);
-  $("reviewScore").textContent = evaluation(p);
   $("turnLabel").textContent = p.terminal
     ? clean(p.terminal)
     : (p.fen.split(" ")[1] === "w" ? "White" : "Black") + " to play";
