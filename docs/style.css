@@ -1550,6 +1550,35 @@ body:has(#games:not([hidden])) footer { display: none; }
   text-wrap: balance;
 }
 .byline span { white-space: nowrap; }
+.filmFrame {
+  position: relative;
+  margin-bottom: clamp(24px, 3vw, 32px);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+}
+#launchFilm {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+#startFilm {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  outline-offset: -4px;
+}
+#startFilm i {
+  padding: 14px 12px 14px 16px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 6px 26px #0004;
+}
+#startFilm svg { width: 24px; height: 24px; }
 .citation {
   margin-top: 36px;
   padding: 14px 18px;

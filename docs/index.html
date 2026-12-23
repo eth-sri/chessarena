@@ -26,11 +26,11 @@
 <meta name="twitter:image" content="https://embodiedchessarena.com/ratings-32ccc23a55.png">
 <meta name="twitter:image:alt" content="Embodied Chess Arena ratings for nine players, led by GPT-6.3 Astra at 1899.0 and Expert Policy at 1892.7.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=2f0d107e13">
+<link rel="stylesheet" href="style.css?v=a613c61014">
 <script defer src="catalogue.js?v=4671eae423"></script>
 <script defer src="messages.js?v=c92ef82e0b"></script>
 <script defer src="review.js?v=f8e0130974"></script>
-<script defer src="app.js?v=c27333174b"></script>
+<script defer src="app.js?v=94c2bf2f40"></script>
 </head>
 <body>
 <header><div class="top">
@@ -144,6 +144,13 @@
 <article id="blog" class="page" hidden>
 <h1>Embodied Chess Arena: Can AI agents move chess pieces?</h1>
 <div class="byline"><span>Jasper Dekoninck</span>, <span>Robin Staab</span>, <span>Martin Vechev</span></div>
+<div class="filmFrame">
+<video id="launchFilm" width="1920" height="1080" playsinline preload="none"
+  aria-label="Embodied Chess Arena launch film, 2 minutes 23 seconds"
+  data-poster="clips/launch-v7.jpg"
+  src="https://files.sri.inf.ethz.ch/chessarena/film/v7-polished/Embodied-Chess-Arena-web.mp4"></video>
+<button id="startFilm" type="button" aria-label="Play Embodied Chess Arena, 2 minutes 23 seconds"><i data-icon="play"></i></button>
+</div>
 <p>Chess has long been a wonderful subject for AI research. Think of <a href="https://www.ibm.com/history/deep-blue">Deep Blue</a>, <a href="https://deepmind.google/blog/alphazero-shedding-new-light-on-chess-shogi-and-go/">AlphaZero</a>, or the more recent <a href="https://arxiv.org/abs/2402.04494">work by Ruoss et al</a>. More recently, chess has also served as a benchmark for AI agents, with many different platforms measuring how well agents can play it (see e.g., <a href="https://chessbenchllm.onrender.com/">here</a>, <a href="https://maxim-saplin.github.io/llm_chess/#leaderboard">here</a>, <a href="https://benchlm.ai/benchmarks/chesspuzzles">here</a>, and <a href="https://www.kaggle.com/benchmarks/kaggle/chess-text">here</a>). We now extend these benchmarks into the physical world by asking agents to control a robot arm and physically play their moves in simulation, focusing on robot control with the millimeter precision required to move chess pieces.</p>
 <p>Playing chess with a robot arm brings together three fundamental capabilities in robotics: precision, speed, and reasoning. All three are essential for interacting effectively with the physical world, and chess offers a fun way to evaluate them in combination. Along these dimensions, we find:</p>
 <ol>

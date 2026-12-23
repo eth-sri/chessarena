@@ -644,11 +644,20 @@ function select(g) {
   loadReview(g);
   display();
 }
+const launchFilm = $("launchFilm");
+$("startFilm").onclick = () => {
+  $("startFilm").hidden = true;
+  launchFilm.controls = true;
+  launchFilm.focus({ preventScroll: true });
+  launchFilm.play().catch(() => {}); // The native controls remain available.
+};
 let navigation = 0;
 async function route() {
   const token = ++navigation;
   const [tab, id] = location.hash.slice(1).split("/");
   section = ["games", "blog"].includes(tab) ? tab : "home";
+  if (section !== "blog") launchFilm.pause();
+  else if (!launchFilm.poster) launchFilm.poster = launchFilm.dataset.poster;
   for (const name of ["home", "games", "blog"]) $(name).hidden = section !== name;
   for (const link of document.querySelectorAll("[data-tab]")) {
     const selected = section === link.dataset.tab;
@@ -831,6 +840,7 @@ for (const link of document.querySelectorAll("a[data-game]")) {
   link.onclick = (event) => {
     if (!highlight.showModal || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    launchFilm.pause();
     $("clipTitle").textContent = link.dataset.title;
     $("fullGame").href = "#games/" + link.dataset.game;
     clip.src = link.href;
