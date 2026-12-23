@@ -149,7 +149,7 @@ function drawPlot() {
   c.stroke();
   c.setLineDash([]);
   c.fillStyle = "#000";
-  c.font = "600 12px system-ui";
+  c.font = "12px system-ui";
   c.fillText("White", 14, 20);
   c.fillText("Black", 14, h - 12);
   line();
@@ -218,7 +218,7 @@ function diagram(fen, move, arrow, canvas = $("diagram"), colors = current.tiles
           80,
         );
       c.fillStyle = "#000";
-      c.font = "bold 17px system-ui";
+      c.font = "17px system-ui";
       if (!i) c.fillText(8 - j, 3, j * 80 + 18);
       if (j === 7) c.fillText(files[i], i * 80 + 66, 636);
     }
@@ -254,7 +254,7 @@ function showPosition() {
   $("later").disabled = reviewIndex >= current.turns.length;
   const header = $("moveTitle");
   header.replaceChildren();
-  add(header, "strong", "", stopped ? reason(current.report) : m ? notation(m) : "Initial position");
+  add(header, "span", "", stopped ? reason(current.report) : m ? notation(m) : "Initial position");
   if (m && !stopped) add(header, "span", "grade", m.grade);
   $("numberEval").textContent =
     (previous && !stopped ? evaluation(previous) + " → " : "") + evaluation(p);
@@ -283,7 +283,7 @@ function showPosition() {
 function variations(list, source, preview) {
   source.lines.forEach((line) => {
     const row = add(list, "div", "pv");
-    add(row, "strong", "", evaluation(line)).title = "Depth " + line.depth;
+    add(row, "span", "lineScore", evaluation(line)).title = "Depth " + line.depth;
     let index = Number(source.fen.split(" ")[5]) * 2 + (source.fen.split(" ")[1] === "b" ? 1 : 0);
     for (const [j, [uci, san, fen]] of line.steps.entries()) {
       const label =

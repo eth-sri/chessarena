@@ -8,11 +8,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self' https://files.sri.inf.ethz.ch; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'">
 <title>Embodied Chess Arena</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=d6296d01f4">
 <script defer src="catalogue.js"></script>
-<script defer src="messages.js"></script>
-<script defer src="review.js"></script>
-<script defer src="app.js"></script>
+<script defer src="messages.js?v=c92ef82e0b"></script>
+<script defer src="review.js?v=39da123f81"></script>
+<script defer src="app.js?v=f691419951"></script>
 </head>
 <body>
 <header><div class="top">
@@ -35,7 +35,7 @@
 <main>
 <noscript>Enable JavaScript to explore the ratings and watch games.</noscript>
 <section id="home" class="page">
-<div class="rating-title"><h1>Model ratings</h1><a id="count" href="#games"></a></div>
+<h1 class="rating-title"><img src="favicon.svg" alt="" width="44" height="44">Embodied Chess Arena</h1>
 <div id="tables"></div>
 </section>
 <section id="games" class="layout" hidden>
@@ -98,7 +98,7 @@
 <div id="moves" aria-label="Jump to a move"></div>
 <section id="review" aria-labelledby="reviewTitle">
 <button class="analysisToggle" id="reviewToggle" aria-controls="reviewPane" aria-expanded="false">
-<span>Stockfish analysis</span><strong id="reviewScore"></strong><i data-icon="chevron"></i>
+<span>Stockfish analysis</span><span id="reviewScore"></span><i data-icon="chevron"></i>
 </button>
 <h2 class="logHead" id="reviewTitle">Stockfish analysis</h2>
 <p id="reviewStatus"></p>
@@ -113,7 +113,7 @@
 <button id="later" title="Next position" aria-label="Next position"><i data-icon="next"></i></button></div></div>
 <div id="reviewText">
 <div class="row"><div id="moveTitle"></div><div id="numberEval"></div></div>
-<strong id="turnLabel"></strong>
+<span id="turnLabel"></span>
 <div id="variations"></div>
 </div></div>
 </div></section>

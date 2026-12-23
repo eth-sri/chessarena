@@ -257,8 +257,6 @@ function buildShelf() {
     return (!target || resultKey(r) === target) && text.includes(q);
   });
   if (filtered.length) {
-    const head = add(list, "div", "group row", "Finished games");
-    add(head, "span", "count", filtered.length);
     for (const g of filtered) {
       const r = g.report;
       const item = add(list, "button", "game");
@@ -273,8 +271,7 @@ function buildShelf() {
       const points = r.score === "1/2-1/2" ? ["0.5", "0.5"] : r.score.split("-");
       for (const [i, side] of ["white", "black"].entries()) {
         const row = playerLabel(names, r, side);
-        const value = add(row, "strong", "points", points[i]);
-        value.classList.toggle("won", points[i] === "1");
+        add(row, "span", "points", points[i]);
       }
       add(names, "small", "", reason(r));
       item.onclick = () => {
@@ -325,20 +322,21 @@ function ratings() {
   pools.forEach((p, index) => {
     add(tables, "h3", "", p.title ?? (pools.length > 1 ? "Pool " + (index + 1) : "Standings"));
     const table = add(tables, "table");
+    table.setAttribute("aria-label", "Model ratings");
     const header = table.createTHead();
     const headers = header.insertRow();
-    const stats = ["Rank", "Model", "Rating", "Games", "W–D–L"];
+    const stats = ["Rank", "Model", "Rating", "W–D–L"];
     for (const text of stats) {
       const th = add(headers, "th", "", text);
       th.rowSpan = 2;
       th.scope = "col";
     }
-    headers.cells[4].title = "Wins, draws and losses";
+    headers.cells[3].title = "Wins, draws and losses";
     const success = add(headers, "th", "averages", "Successful moves");
     success.colSpan = 2;
     success.scope = "colgroup";
     const group = add(headers, "th", "averages", "Average per move");
-    group.colSpan = 4;
+    group.colSpan = 3;
     group.scope = "colgroup";
     group.title = "Competitive turns, including failed attempts. Practice is excluded.";
     const metrics = header.insertRow();
@@ -350,13 +348,10 @@ function ratings() {
     const rate = add(metrics, "th", "", "% of turns");
     rate.scope = "col";
     rate.title = perTurn;
-    const labels = ["Robot actions", "Output tokens", "Cost", "Time"];
+    const labels = ["Output tokens", "Cost", "Time"];
     const rowLabels = [...stats, "Moves / game", "Turn success", ...labels.map(label => label + " / move")];
     for (const text of labels)
       add(metrics, "th", "", text).scope = "col";
-    const actionHint = "Each accepted move(), joints() or grip() counts as one action. " +
-      "Excludes state(), observe() and practice. Failed turns and timeouts count toward the average.";
-    metrics.cells[2].title = actionHint;
     const body = table.createTBody();
     const tokens = (v) => v == null ? "—" : Math.round(v).toLocaleString("en-US");
     let rank = 1;
@@ -368,11 +363,9 @@ function ratings() {
         m.rating == null ? "—" : rank,
         displayName(m.model),
         m.rating?.toFixed(1) ?? "Pending",
-        m.games ?? 0,
         m.rating == null ? "—" : [m.wins, m.draws, m.losses].join("–"),
         m.avg_successful_moves_per_game?.toFixed(1) ?? "—",
         m.move_success_rate == null ? "—" : (100 * m.move_success_rate).toFixed(1) + "%",
-        m.avg_robot_commands == null ? "—" : m.avg_robot_commands.toFixed(1),
         tokens(m.avg_output_tokens),
         m.avg_cost_usd == null ? "—" : "$" + m.avg_cost_usd.toFixed(m.avg_cost_usd < 0.01 ? 4 : 2),
         m.avg_time_s == null ? "—" : clock(Math.round(m.avg_time_s)),
@@ -395,8 +388,8 @@ function ratings() {
       if (m.rating == null) return;
       const coverage = m.metered_moves + " of " + m.moves + " turns measured";
       const cache = m.cache_hit_rate == null ? "" : ", " + (m.cache_hit_rate * 100).toFixed(1) + "% of input served from cache";
-      const [avg, pct, actions, output, cost, time] = Array.from(row.cells).slice(stats.length);
-      row.cells[4].title = "Wins " + m.wins + " · Draws " + m.draws + " · Losses " + m.losses;
+      const [avg, pct, output, cost, time] = Array.from(row.cells).slice(stats.length);
+      row.cells[3].title = "Wins " + m.wins + " · Draws " + m.draws + " · Losses " + m.losses;
       if (m.successful_moves != null) {
         const noTurn = m.wins_without_turn === 1 ? "1 win" : m.wins_without_turn + " wins";
         avg.title = m.successful_moves + " accepted moves in " + m.games + " rated " +
@@ -406,7 +399,6 @@ function ratings() {
       } else {
         avg.title = pct.title = "Incomplete move history";
       }
-      actions.title = actionHint + "\n" + m.command_moves + " of " + m.moves + " turns measured";
       output.title = coverage + ", including billed reasoning";
       const costBasis = m.model === "claude:openrouter/deepseek/deepseek-v4.1-flash-1214"
         ? "Estimated at DeepSeek’s peak API rates at all hours"
@@ -866,7 +858,6 @@ $("why").add(new Option("All results", ""));
 for (const result of [...new Set(data.games.map(g => resultKey(g.report)))].sort()) {
   $("why").add(new Option(reason({ reason: result }), result));
 }
-$("count").textContent = data.ratings.games + " rated games";
 initShelfResize();
 ratings();
 route();

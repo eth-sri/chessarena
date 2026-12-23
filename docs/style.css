@@ -84,10 +84,8 @@ select {
 button {
   padding: 0;
 }
-button:disabled {
-  opacity: 0.3;
-  cursor: default;
-}
+button:disabled { cursor: default; }
+button:disabled svg { opacity: 0.3; }
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
@@ -297,6 +295,7 @@ select {
 }
 #library {
   container-type: inline-size;
+  margin-top: 10px;
   min-height: 140px;
   overflow-y: auto;
   overflow-x: hidden;
@@ -305,18 +304,11 @@ select {
   scrollbar-width: thin;
   scrollbar-color: var(--edge) transparent;
 }
-.group,
 .kicker,
 .tag {
   color: var(--dim);
   font-size: 13px;
   font-weight: 570;
-}
-.group {
-  margin: 26px 1px 12px;
-}
-.count {
-  font-variant-numeric: tabular-nums;
 }
 .game {
   display: flex;
@@ -361,7 +353,7 @@ select {
 .game .player {
   font-size: 14px;
   letter-spacing: -0.025em;
-  font-weight: 590;
+  font-weight: 400;
   line-height: 1.45;
 }
 .player,
@@ -407,10 +399,6 @@ select {
   color: var(--sub);
   font-variant-numeric: tabular-nums;
   letter-spacing: normal;
-  font-weight: 650;
-}
-.game .points.won {
-  font-weight: 800;
 }
 .game small {
   font-size: 12px;
@@ -846,8 +834,8 @@ thead tr:last-child th {
 th.averages,
 thead tr:last-child th:first-child,
 thead tr:last-child th:nth-child(3),
-td:nth-last-child(6),
-td:nth-last-child(4) {
+td:nth-last-child(5),
+td:nth-last-child(3) {
   border-left: 1px solid var(--line);
 }
 td:nth-child(3) {
@@ -942,13 +930,12 @@ td:nth-child(1) {
     display: none;
   }
   #library {
+    margin-top: 0;
     padding-right: 4px;
     margin-right: -4px;
     overflow: visible;
   }
-  #library .group {
-    display: none;
-  }
+
   .libraryhead {
     margin-bottom: 12px;
   }
@@ -1193,6 +1180,12 @@ td:nth-child(1) {
     text-align: right;
     padding-right: 24px;
   }
+  #tables td:nth-child(n+4) {
+    grid-column: span 6;
+  }
+  #tables td:nth-child(3n+4) {
+    grid-column: span 8;
+  }
   #tables tbody tr:not(.expanded) td:nth-child(n+4) {
     display: none;
   }
@@ -1292,21 +1285,23 @@ td:nth-child(1) {
 .studyBoard button:hover {
   color: var(--accent);
 }
-#actual {
-  font-weight: 600;
+#reviewTitle {
+  font-weight: 400;
 }
 .grade {
   font-size: 13px;
   margin-left: 7px;
   font-weight: 650;
 }
-#moveTitle strong {
+#moveTitle {
   font-size: 18px;
+}
+#moveTitle .grade {
+  font-weight: 400;
 }
 #numberEval {
   white-space: nowrap;
   font-size: 16px;
-  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 #turnLabel {
@@ -1323,7 +1318,7 @@ td:nth-child(1) {
   flex-wrap: wrap;
   padding: 7px 0;
 }
-.pv strong {
+.pv .lineScore {
   display: inline-block;
   min-width: 56px;
   color: var(--text);
@@ -1339,10 +1334,6 @@ td:nth-child(1) {
   padding: 4px 6px;
   color: var(--sub);
   border-radius: 4px;
-}
-.pv button:first-of-type {
-  font-weight: 620;
-  color: var(--text);
 }
 .pv button:hover,
 .pv button.active {
@@ -1371,11 +1362,11 @@ td:nth-child(1) {
     gap: 12px;
     width: 100%;
     min-height: 50px;
-    font-weight: 560;
+    font-weight: 400;
     font-size: 15px;
     border-top: 1px solid var(--line);
   }
-  .analysisToggle strong {
+  #reviewScore {
     margin-left: auto;
     color: var(--accent);
   }
@@ -1436,9 +1427,6 @@ td:nth-child(1) {
 }
 #engineToggle[aria-checked="true"] span { background: var(--accent); }
 #engineToggle[aria-checked="true"] span::before { transform: translateX(13px); }
-@media (max-width: 800px) {
-}
-
 /* Spectator navigation */
 #tabs a { flex-shrink: 0; white-space: nowrap; }
 @media (max-width: 759px) {
@@ -1549,13 +1537,20 @@ td:nth-child(1) {
   align-items: center;
 }
 .github { font-weight: 550; gap: 3px; font-size: 14px; }
-.github:hover, .rating-title a:hover, #fullGame:hover, footer a:hover, #retry:hover {
+.github:hover, #fullGame:hover, footer a:hover, #retry:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.rating-title { justify-content: space-between; margin-bottom: 14px; }
-.rating-title h1 { font-size: 25px; }
-.rating-title a { color: #383e47; }
+body:has(#home:not([hidden])) .top .brand { display: none; }
+.rating-title {
+  margin-bottom: 28px;
+  justify-content: center;
+  gap: .35em;
+  font-size: clamp(22px, 5.5vw, 38px);
+  font-weight: 680;
+  letter-spacing: -.045em;
+}
+.rating-title img { width: 1.17em; height: 1.17em; }
 #tables h3:only-of-type { display: none; }
 #tables tbody tr:last-child td { border-bottom: 0; }
 #tables tbody tr:hover { background: var(--bg); }
@@ -1575,7 +1570,7 @@ footer {
   border-top: 1px solid var(--line);
   justify-content: space-between;
   font-size: 12px;
-  color: #565d68;
+  color: var(--text);
 }
 footer a { font-weight: 520; }
 body:has(#games:not([hidden])) footer { display: none; }
@@ -1593,14 +1588,14 @@ body:has(#games:not([hidden])) footer { display: none; }
   line-height: 1.13;
   font-weight: 680;
   text-wrap: balance;
-  margin-bottom: 28px;
+  margin-bottom: 32px;
 }
 #blog h2 { margin: 42px 0 18px; font-size: 29px; }
-#blog p, #blog li { margin: 0 0 18px; line-height: inherit; color: #191c21; }
+#blog p, #blog li { margin: 0 0 18px; line-height: inherit; color: var(--text); }
 #blog strong { color: var(--text); font-weight: 650; }
 #blog .examples { margin-top: 44px; }
-#blog a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #777; }
-#blog a:hover { text-decoration-color: currentColor; }
+#blog a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: currentColor; }
+#blog a:hover { text-decoration-thickness: 2px; }
 #blog ul, #blog ol { padding-left: 1.4em; }
 #blog a.clip-link::before {
   content: "";
@@ -1655,12 +1650,19 @@ body:has(#games:not([hidden])) footer { display: none; }
 }
 @media (max-width: 759px) {
   .page { margin-block: 22px; }
-  .rating-title h1 { font-size: 22px; }
+  body:has(#home:not([hidden])) .top {
+    grid-template-rows: 52px;
+    column-gap: 16px;
+  }
+  body:has(#home:not([hidden])) #tabs { grid-area: 1 / 1; }
+  body:has(#home:not([hidden])) .source { grid-area: 1 / 2; }
+  .rating-title { margin-bottom: 22px; }
   #blog { margin-block: 28px; font-size: 16px; }
+  #blog h1 { margin-bottom: 24px; }
   #blog h2 { font-size: 25px; }
   #blog :is(th,td) { padding: 9px 10px; }
   .source:has(#engineToggle:not([hidden])) .github { display: none; }
 }
 @media (max-width: 370px) {
-  .github i { display: none; }
+  .github i, body:has(#home:not([hidden])) #tabs i { display: none; }
 }
