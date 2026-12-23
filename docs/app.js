@@ -25,7 +25,6 @@ const paths = {
   full: "M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5",
   download: "M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5",
   arm: "M3 20h11m-9-1 3-8m5 8-3-9m1-3 5-2 3 4-5 4-4-3M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M19 9l2 4-2 3m-4-4 1 4",
-  expand: "M7 5h12v12m0-12L5 19",
 };
 function icon(name) {
   const i = document.createElement("i");

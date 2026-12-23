@@ -158,15 +158,12 @@ nav a {
   gap: 9px;
   color: var(--dim);
   font-size: 14px;
-  font-weight: 540;
+  font-weight: 400;
   height: 100%;
 }
-nav a:hover {
+nav a:not(.active):hover {
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-nav a.active {
-  font-weight: 700;
 }
 nav a.active:after {
   content: "";
@@ -1019,7 +1016,6 @@ td:nth-child(1) {
   }
   #tabs a {
     font-size: 15px;
-    font-weight: 560;
   }
   .tag {
     font-size: 11px;
@@ -1532,16 +1528,15 @@ td:nth-child(1) {
 
 /* Public navigation and standings */
 :root { scroll-padding-top: 95px; }
-.github, #fullGame, .rating-title, footer {
+#fullGame, .rating-title, footer {
   display: flex;
   align-items: center;
 }
-.github { font-weight: 550; gap: 3px; font-size: 14px; }
-.github:hover, #fullGame:hover, footer a:hover, #retry:hover {
+#fullGame:hover, footer a:hover, #retry:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-body:has(#home:not([hidden])) .top .brand { display: none; }
+body:has(#home:not([hidden])) .top :is(.brand, .source) { display: none; }
 .rating-title {
   margin-bottom: 28px;
   justify-content: center;
@@ -1645,24 +1640,17 @@ body:has(#games:not([hidden])) footer { display: none; }
 #clipVideo { display: block; width: 100%; max-height: 68svh; background: black; }
 #fullGame { justify-content: center; padding: 15px; gap: 9px; font-weight: 600; }
 @media (max-width: 900px) {
-  .github { font-size: 13px; }
   footer { flex-wrap: wrap; }
 }
 @media (max-width: 759px) {
   .page { margin-block: 22px; }
   body:has(#home:not([hidden])) .top {
     grid-template-rows: 52px;
-    column-gap: 16px;
   }
-  body:has(#home:not([hidden])) #tabs { grid-area: 1 / 1; }
-  body:has(#home:not([hidden])) .source { grid-area: 1 / 2; }
+  body:has(#home:not([hidden])) #tabs { grid-area: 1 / 1 / 2 / 3; }
   .rating-title { margin-bottom: 22px; }
   #blog { margin-block: 28px; font-size: 16px; }
   #blog h1 { margin-bottom: 24px; }
   #blog h2 { font-size: 25px; }
   #blog :is(th,td) { padding: 9px 10px; }
-  .source:has(#engineToggle:not([hidden])) .github { display: none; }
-}
-@media (max-width: 370px) {
-  .github i, body:has(#home:not([hidden])) #tabs i { display: none; }
 }
