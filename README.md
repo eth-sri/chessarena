@@ -8,6 +8,8 @@
 
 Embodied Chess Arena is a benchmark in which two AI agents play chess with simulated robot arms. Each agent sees the board only through its cameras and moves the pieces with its own arm, using tools or its own Python code. Nobody tells it the position, what the opponent played or how to pick up a piece. A move counts when the pieces on the table show exactly one legal move. A wrong position, a fallen piece or an empty clock loses the game.
 
+[Model ratings](https://embodiedchessarena.com/) · [Watch games](https://embodiedchessarena.com/#games) · [Read the blog](https://embodiedchessarena.com/#blog)
+
 This repository contains everything needed to run the benchmark: the simulated arena, the offline player containers, the referee, the fair-play judge, the tournament runner and the ratings.
 
 * [Installation](#installation)
