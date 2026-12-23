@@ -1536,7 +1536,6 @@ td:nth-child(1) {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-body:has(#home:not([hidden])) .top :is(.brand, .source) { display: none; }
 .rating-title {
   margin-bottom: 28px;
   justify-content: center;
@@ -1644,10 +1643,6 @@ body:has(#games:not([hidden])) footer { display: none; }
 }
 @media (max-width: 759px) {
   .page { margin-block: 22px; }
-  body:has(#home:not([hidden])) .top {
-    grid-template-rows: 52px;
-  }
-  body:has(#home:not([hidden])) #tabs { grid-area: 1 / 1 / 2 / 3; }
   .rating-title { margin-bottom: 22px; }
   #blog { margin-block: 28px; font-size: 16px; }
   #blog h1 { margin-bottom: 24px; }
