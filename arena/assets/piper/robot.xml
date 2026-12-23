@@ -1,0 +1,84 @@
+<mujoco model="AgileX PiPER">
+  <asset>
+    <mesh name="base_link_0" file="base_link_0.stl" />
+    <mesh name="base_link_hull0" file="base_link_hull0.stl" />
+    <mesh name="link1_0" file="link1_0.stl" />
+    <mesh name="link1_hull0" file="link1_hull0.stl" />
+    <mesh name="link2_0" file="link2_0.stl" />
+    <mesh name="link2_1" file="link2_1.stl" />
+    <mesh name="link2_2" file="link2_2.stl" />
+    <mesh name="link2_3" file="link2_3.stl" />
+    <mesh name="link2_4" file="link2_4.stl" />
+    <mesh name="link2_hull0" file="link2_hull0.stl" />
+    <mesh name="link3_0" file="link3_0.stl" />
+    <mesh name="link3_1" file="link3_1.stl" />
+    <mesh name="link3_2" file="link3_2.stl" />
+    <mesh name="link3_3" file="link3_3.stl" />
+    <mesh name="link3_hull0" file="link3_hull0.stl" />
+    <mesh name="link4_0" file="link4_0.stl" />
+    <mesh name="link4_1" file="link4_1.stl" />
+    <mesh name="link4_hull0" file="link4_hull0.stl" />
+    <mesh name="link5_0" file="link5_0.stl" />
+    <mesh name="link5_1" file="link5_1.stl" />
+    <mesh name="link5_2" file="link5_2.stl" />
+    <mesh name="link5_3" file="link5_3.stl" />
+    <mesh name="link5_hull0" file="link5_hull0.stl" />
+    <mesh name="link6_0" file="link6_0.stl" />
+    <mesh name="link6_hull0" file="link6_hull0.stl" />
+  </asset>
+  <worldbody>
+    <body name="base_link" pos="0 0 0" quat="1 0 0 0">
+      <inertial mass="0.162549" diaginertia="0.000269445 0.000227478 0.000221437" pos="-0.00979275 1.82906e-06 0.04101" quat="0.692988232 -0.137524046 -0.137826046 0.694160232" />
+      <geom type="mesh" mesh="base_link_0" rgba=".53 .57 .63 1" group="2" mass="0" contype="0" conaffinity="0" />
+      <geom type="mesh" mesh="base_link_hull0" group="3" rgba="0 0 0 0" />
+      <body name="link1" pos="0 0 0.123" quat="-0.707105281 0 0 0.707108281">
+        <inertial mass="0.097868" diaginertia="9.25942e-05 8.3083e-05 7.69469e-05" pos="0.00131676 0.000310289 -0.00922875" quat="0.557104984 0.432154988 0.377372989 0.600387983" />
+        <joint name="joint1" axis="0 0 1" range="-2.618 2.618" />
+        <geom type="mesh" mesh="link1_0" rgba=".53 .57 .63 1" group="2" mass="0" contype="0" conaffinity="0" />
+        <geom type="mesh" mesh="link1_hull0" group="3" rgba="0 0 0 0" />
+        <body name="link2" pos="0 0 0" quat="-0.499998 -0.5 0.500002 0.5">
+          <inertial mass="0.290889" diaginertia="0.00177549 0.00173142 0.00014552" pos="0.148794 -0.00242027 0.00175155" quat="-0.0249063034 0.706840095 0.00803509108 0.706889095" />
+          <joint name="joint2" axis="0 0 1" range="0 3.14" />
+          <geom type="mesh" mesh="link2_0" rgba=".53 .57 .63 1" group="2" mass="0" contype="0" conaffinity="0" />
+          <geom type="mesh" mesh="link2_1" rgba=".14 .16 .19 1" group="2" mass="0" contype="0" conaffinity="0" />
+          <geom type="mesh" mesh="link2_2" rgba=".095 .103 .12 1" group="2" mass="0" contype="0" conaffinity="0" />
+          <geom type="mesh" mesh="link2_3" rgba="0.82 0.15 0.15 1" group="2" mass="0" contype="0" conaffinity="0" />
+          <geom type="mesh" mesh="link2_4" rgba="0.85 0.85 0.85 1" group="2" mass="0" contype="0" conaffinity="0" />
+          <geom type="mesh" mesh="link2_hull0" group="3" rgba="0 0 0 0" />
+          <body name="link3" pos="0.28358 0.028726 0" quat="0.998726405 0 0 0.0504536205">
+            <inertial mass="0.290848" diaginertia="0.000241946 0.000222224 0.000100384" pos="-0.0996835 0.0349477 0.000508026" quat="0.0777020838 0.702286854 -0.0990540794 0.700673854" />
+            <joint name="joint3" axis="0 0 1" range="-2.697 0" />
+            <geom type="mesh" mesh="link3_0" rgba=".14 .16 .19 1" group="2" mass="0" contype="0" conaffinity="0" />
+            <geom type="mesh" mesh="link3_1" rgba="0.82 0.15 0.15 1" group="2" mass="0" contype="0" conaffinity="0" />
+            <geom type="mesh" mesh="link3_2" rgba=".53 .57 .63 1" group="2" mass="0" contype="0" conaffinity="0" />
+            <geom type="mesh" mesh="link3_3" rgba="1 1 1 1" group="2" mass="0" contype="0" conaffinity="0" />
+            <geom type="mesh" mesh="link3_hull0" group="3" rgba="0 0 0 0" />
+            <body name="link4" pos="-0.24221 0.068514 0" quat="-0.54476674 0.54476874 0.450808785 -0.450807785">
+              <inertial mass="0.127087" diaginertia="4.87057e-05 4.10595e-05 3.82001e-05" pos="0.000276465 -0.00102804 -0.00472831" quat="0.49230501 0.50528501 0.50329401 0.49901701" />
+              <joint name="joint4" axis="0 0 1" range="-1.832 1.832" />
+              <geom type="mesh" mesh="link4_0" rgba=".53 .57 .63 1" group="2" mass="0" contype="0" conaffinity="0" />
+              <geom type="mesh" mesh="link4_1" rgba=".14 .16 .19 1" group="2" mass="0" contype="0" conaffinity="0" />
+              <geom type="mesh" mesh="link4_hull0" group="3" rgba="0 0 0 0" />
+              <body name="link5" pos="0 0 0" quat="0.707105281 0.707108281 0 0">
+                <inertial mass="0.144711" diaginertia="0.001 0.001 0.001" pos="8.82262e-05 0.0566829 -0.0019612" quat="0.507446806 0.490985812 0.506886806 0.494465811" />
+                <joint name="joint5" axis="0 0 1" range="-1.22 1.22" />
+                <geom type="mesh" mesh="link5_0" rgba="0 0 0 1" group="2" mass="0" contype="0" conaffinity="0" />
+                <geom type="mesh" mesh="link5_1" rgba=".14 .16 .19 1" group="2" mass="0" contype="0" conaffinity="0" />
+                <geom type="mesh" mesh="link5_2" rgba=".53 .57 .63 1" group="2" mass="0" contype="0" conaffinity="0" />
+                <geom type="mesh" mesh="link5_3" rgba="0.98 0.98 0.98 1" group="2" mass="0" contype="0" conaffinity="0" />
+                <geom type="mesh" mesh="link5_hull0" group="3" rgba="0 0 0 0" />
+                <body name="link6" pos="0 0.091 0.0014165" quat="0.500001061 -0.499998939 0.499998939 0.500001061">
+                  <inertial mass="1.2" diaginertia="0.001 0.001 0.001" pos="-0.0121761 0.0010312 0.0315481" quat="-0.482755904 0.473589536 0.526388362 0.515339675" />
+                  <joint name="joint6" axis="0 0 1" range="-3.14 3.14" />
+                  <geom type="mesh" mesh="link6_0" rgba=".53 .57 .63 1" group="2" mass="0" contype="0" conaffinity="0" />
+                  <site name="tcp" pos="0 0 .130" size=".001" group="5" rgba="0 0 0 0" />
+                  <geom type="mesh" mesh="link6_hull0" group="3" rgba="0 0 0 0" />
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+</mujoco>

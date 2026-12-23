@@ -1,0 +1,25 @@
+[project]
+name = "chess-arena"
+version = "0.1.0"
+description = "Embodied Chess Arena: two AI agents play physical chess with simulated robot arms"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "chess==1.11.2",
+    "mujoco==4.0.1",
+    "numpy>=2.1,<3",
+    "pillow>=11,<14",
+    "pyopengl>=3.1.7,<4",
+    "pyyaml>=6.0.2,<7",
+    "sapien==3.0.3",
+    "scipy>=1.14,<2",
+]
+
+[tool.ruff]
+line-length = 104
+# The players' prompt must stay exactly as written.
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

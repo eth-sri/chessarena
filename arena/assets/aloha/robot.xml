@@ -1,0 +1,72 @@
+<mujoco model="ALOHA 2">
+  <asset>
+    <mesh name="base_link_0" file="base_link_0.stl" />
+    <mesh name="base_link_hull0" file="base_link_hull0.stl" />
+    <mesh name="shoulder_link_0" file="shoulder_link_0.stl" />
+    <mesh name="shoulder_link_hull0" file="shoulder_link_hull0.stl" />
+    <mesh name="upper_arm_link_0" file="upper_arm_link_0.stl" />
+    <mesh name="upper_arm_link_hull0" file="upper_arm_link_hull0.stl" />
+    <mesh name="upper_forearm_link_0" file="upper_forearm_link_0.stl" />
+    <mesh name="upper_forearm_link_hull0" file="upper_forearm_link_hull0.stl" />
+    <mesh name="lower_forearm_link_0" file="lower_forearm_link_0.stl" />
+    <mesh name="lower_forearm_link_hull0" file="lower_forearm_link_hull0.stl" />
+    <mesh name="wrist_link_0" file="wrist_link_0.stl" />
+    <mesh name="wrist_link_hull0" file="wrist_link_hull0.stl" />
+    <mesh name="gripper_base_0" file="gripper_base_0.stl" />
+    <mesh name="gripper_base_1" file="gripper_base_1.stl" />
+    <mesh name="gripper_base_2" file="gripper_base_2.stl" />
+    <mesh name="gripper_base_hull0" file="gripper_base_hull0.stl" />
+    <mesh name="gripper_base_hull1" file="gripper_base_hull1.stl" />
+    <mesh name="gripper_base_hull2" file="gripper_base_hull2.stl" />
+    <mesh name="gripper_base_hull3" file="gripper_base_hull3.stl" />
+  </asset>
+  <worldbody>
+    <body name="base_link" pos="0 0 0" quat="1 0 0 0">
+      <inertial mass="0.969034" diaginertia="0.0071633 0.00602451 0.00169819" pos="-0.0534774 -0.000562575 0.0205961" quat="-0.00292323859 0.712516656 0.00480386768 0.701632662" />
+      <geom type="mesh" mesh="base_link_0" rgba=".24 .27 .32 1" group="2" mass="0" contype="0" conaffinity="0" />
+      <geom type="mesh" mesh="base_link_hull0" group="3" rgba="0 0 0 0" />
+      <body name="shoulder_link" pos="0 0 0.079" quat="1 0 0 0">
+        <inertial mass="0.798614" diaginertia="0.00120156 0.00113744 0.0009388" pos="0.000259233 -3.3552e-06 0.0116129" quat="-0.476118825 0.476082825 0.522789808 0.522825808" />
+        <joint name="waist" axis="0 0 1" range="-3.14158 3.14158" />
+        <geom type="mesh" mesh="shoulder_link_0" rgba=".24 .27 .32 1" group="2" mass="0" contype="0" conaffinity="0" />
+        <geom type="mesh" mesh="shoulder_link_hull0" group="3" rgba="0 0 0 0" />
+        <body name="upper_arm_link" pos="0 0 0.04805" quat="1 0 0 0">
+          <inertial mass="0.792592" diaginertia="0.00911338 0.008925 0.000759317" pos="0.0206949 4e-10 0.226459" quat="0 0.0728458157 0 0.997343214" />
+          <joint name="shoulder" axis="0 1 0" range="-1.85005 1.25664" />
+          <geom type="mesh" mesh="upper_arm_link_0" rgba=".24 .27 .32 1" group="2" mass="0" contype="0" conaffinity="0" />
+          <geom type="mesh" mesh="upper_arm_link_hull0" group="3" rgba="0 0 0 0" />
+          <body name="upper_forearm_link" pos="0.05955 0 0.3" quat="1 0 0 0">
+            <inertial mass="0.322228" diaginertia="0.00144107 0.00134228 0.000152047" pos="0.105723 0 0" quat="-0.000621631067 0.704724076 0.0105292011 0.709403077" />
+            <joint name="elbow" axis="0 1 0" range="-1.76278 1.6057" />
+            <geom type="mesh" mesh="upper_forearm_link_0" rgba=".24 .27 .32 1" group="2" mass="0" contype="0" conaffinity="0" />
+            <geom type="mesh" mesh="upper_forearm_link_hull0" group="3" rgba="0 0 0 0" />
+            <body name="lower_forearm_link" pos="0.2 0 0" quat="1 0 0 0">
+              <inertial mass="0.414823" diaginertia="0.0005911 0.000546493 0.000155707" pos="0.0513477 0.00680462 0" quat="0.702603949 0.0796723943 0.702603949 -0.0796723943" />
+              <joint name="forearm_roll" axis="1 0 0" range="-3.14158 3.14158" />
+              <geom type="mesh" mesh="lower_forearm_link_0" rgba=".24 .27 .32 1" group="2" mass="0" contype="0" conaffinity="0" />
+              <geom type="mesh" mesh="lower_forearm_link_hull0" group="3" rgba="0 0 0 0" />
+              <body name="wrist_link" pos="0.1 0 0" quat="1 0 0 0">
+                <inertial mass="0.115395" diaginertia="5.45707e-05 4.63101e-05 4.32692e-05" pos="0.046743 -7.6652e-06 0.010565" quat="-0.00100191016 0.544586089 0.00265830044 0.838700138" />
+                <joint name="wrist_angle" axis="0 1 0" range="-1.8675 2.23402" />
+                <geom type="mesh" mesh="wrist_link_0" rgba=".24 .27 .32 1" group="2" mass="0" contype="0" conaffinity="0" />
+                <geom type="mesh" mesh="wrist_link_hull0" group="3" rgba="0 0 0 0" />
+                <body name="gripper_base" pos="0.104744 0 0" quat="0.5 -0.5 0.5 -0.5">
+                  <inertial mass="0.673232" diaginertia="0.0011442675378 0.0014382487814 0.0019492034121" pos="0.00011416121708 -0.022888024163 -0.0049325503624" quat="-0.10666990328 0.69258135213 0.70502590157 0.10904623121" />
+                  <joint name="wrist_rotate" axis="0 0 1" range="-3.14158 3.14158" />
+                  <geom type="mesh" mesh="gripper_base_0" rgba=".24 .27 .32 1" group="2" mass="0" contype="0" conaffinity="0" />
+                  <geom type="mesh" mesh="gripper_base_1" rgba=".38 .43 .49 1" group="2" mass="0" contype="0" conaffinity="0" />
+                  <geom type="mesh" mesh="gripper_base_2" rgba=".54 .60 .66 1" group="2" mass="0" contype="0" conaffinity="0" />
+                  <site name="tcp" pos="0 .00345 .103" size=".001" group="5" rgba="0 0 0 0" />
+                  <geom type="mesh" mesh="gripper_base_hull0" group="3" rgba="0 0 0 0" />
+                  <geom type="mesh" mesh="gripper_base_hull1" group="3" rgba="0 0 0 0" />
+                  <geom type="mesh" mesh="gripper_base_hull2" group="3" rgba="0 0 0 0" />
+                  <geom type="mesh" mesh="gripper_base_hull3" group="3" rgba="0 0 0 0" />
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+</mujoco>

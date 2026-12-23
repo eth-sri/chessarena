@@ -1,0 +1,393 @@
+"""Host-only inference bridge. It has one fixed model and endpoint per seat."""
+
+import contextlib
+import http.client
+import json
+import os
+import socket
+import socketserver
+import threading
+from http.server import BaseHTTPRequestHandler
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from . import antigravity, credentials, muse
+from .usage import ResponseUsage
+
+EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
+
+
+def clamp_effort(holder, key, limit):
+    """Lower a requested effort to the seat's recorded effort. Never raise it."""
+    if limit not in EFFORTS or not isinstance(holder, dict) or key not in holder:
+        return
+    value = holder[key]
+    if value not in EFFORTS or EFFORTS.index(value) > EFFORTS.index(limit):
+        holder[key] = limit
+
+
+def betas(value):
+    # The CLI needs its own protocol betas. Fast output is a paid speed tier.
+    kept = [b.strip() for b in value[:2048].split(",")]
+    return ",".join(b for b in kept if b and not b.lower().startswith("fast-mode"))
+
+
+def tool_images(payload):
+    """Yield batches of tool images newest first, for the Messages and Responses APIs."""
+    messages = payload.get("messages")
+    if not isinstance(messages, list):
+        items = payload.get("input")
+        if not isinstance(items, list):
+            return
+        images = []
+        for item in reversed(items):
+            if not isinstance(item, dict) or item.get("type") != "function_call_output":
+                if images:
+                    yield images
+                    images = []
+                continue
+            parts = item.get("output")
+            if isinstance(parts, list):
+                images.extend(
+                    p for p in parts if isinstance(p, dict) and p.get("type") == "input_image"
+                )
+        if images:
+            yield images
+        return
+    for message in reversed(messages):
+        if not isinstance(message, dict) or message.get("role") != "user":
+            continue
+        content = message.get("content")
+        if not isinstance(content, list):
+            continue
+        images = []
+        for block in content:
+            if not isinstance(block, dict) or block.get("type") != "tool_result":
+                continue
+            parts = block.get("content")
+            if isinstance(parts, list):
+                images.extend(p for p in parts if isinstance(p, dict) and p.get("type") == "image")
+        if images:
+            yield images
+
+
+def smaller_image_history(body):
+    """On a size rejection, keep the most recent batch of images and all tool text."""
+    payload = json.loads(body)
+    batches = tool_images(payload)
+    next(batches, None)
+    changed = False
+    for images in batches:
+        for image in images:
+            kind = "input_text" if image["type"] == "input_image" else "text"
+            image.clear()
+            image.update(type=kind, text="[Earlier image omitted after request size limit]")
+            changed = True
+    if changed:
+        reduced = json.dumps(payload, allow_nan=False, separators=(",", ":")).encode()
+        if len(reduced) < len(body):
+            return reduced
+    return None
+
+
+def filter_body(raw, provider, model, effort=None, trace=None, *, routed=False, sampling=None):
+    payload = json.loads(raw)
+    if trace:
+        trace.results(payload)
+    if provider == "antigravity":
+        return antigravity.request_body(payload, model, effort)
+    expected = muse.CLI_MODEL if provider == "muse" else model
+    if not isinstance(payload, dict) or payload.get("model") != expected:
+        raise ValueError("Only the configured model is allowed")
+    if provider == "muse":
+        muse.validate(model, "gateway" if routed else None)
+        muse.prepare(payload, model, effort)
+    # A gateway can interpret these as alternate models, routing overrides
+    # or remote tools even when the primary model matches.
+    if routed and payload.keys() & {"fallbacks", "models", "provider", "extra_params", "plugins"}:
+        raise ValueError("Only the configured model and local tools are allowed")
+
+    # Local function declarations are fine. Forbid remote tools, file stores,
+    # other sessions, and server-side retrieval of external images.
+    def check_tools(tools):
+        for tool in tools:
+            if tool.get("type", "custom") not in ("function", "custom", "namespace", "tool_search"):
+                raise ValueError("Only local tools are allowed")
+            if tool.get("type") == "tool_search" and tool.get("execution") != "client":
+                raise ValueError("Remote tool search is disabled")
+            check_tools(tool.get("tools", []))
+
+    check_tools(payload.get("tools", []))
+    if any(
+        payload.get(k)
+        for k in (
+            "previous_response_id",
+            "conversation",
+            "background",
+            "mcp_servers",
+            "container",
+            "prompt",
+            "files",
+            "web_search_options",
+        )
+    ):
+        raise ValueError("Remote service resources are disabled")
+
+    def media(obj):
+        if isinstance(obj, list):
+            for item in obj:
+                media(item)
+        elif isinstance(obj, dict):
+            if obj.get("type") in ("input_file", "file", "document", "url", "item_reference"):
+                raise ValueError("External media disabled")
+            if "file_id" in obj or (
+                "image_url" in obj and not str(obj["image_url"]).startswith("data:image/")
+            ):
+                raise ValueError("Use inline images")
+            for child in obj.values():
+                media(child)
+
+    # A body can carry both fields. Check each one.
+    media(payload.get("input", []))
+    media(payload.get("messages", []))
+    # The profile records one effort and standard service. A player can post
+    # straight to this socket, so neither is taken from the request.
+    for key in ("service_tier", "speed"):
+        payload.pop(key, None)
+    if routed and sampling:
+        # A seat can write directly to the socket. Only the host profile sets sampling.
+        for key in ("temperature", "top_p", "top_k"):
+            payload.pop(key, None)
+        payload.update(sampling)
+    clamp_effort(payload, "reasoning_effort", effort)
+    for key in ("reasoning", "output_config"):
+        clamp_effort(payload.get(key), "effort", effort)
+    messages = payload.get("messages")
+    for message in messages if isinstance(messages, list) else []:
+        # Claude also accepts an effort change on a message inside the conversation.
+        if isinstance(message, dict):
+            clamp_effort(message.get("output_config"), "effort", effort)
+    if provider in ("codex", "muse"):
+        payload["store"] = False
+    return json.dumps(payload, allow_nan=False).encode()
+
+
+def endpoint(address):
+    url = urlsplit(address)
+    if url.scheme != "https" and not (
+        url.scheme == "http" and url.hostname in ("127.0.0.1", "localhost", "::1")
+    ):
+        raise ValueError("Use HTTPS or loopback HTTP for inference")
+    if not url.hostname or url.username or url.query or url.fragment:
+        raise ValueError("Invalid inference endpoint")
+    return url
+
+
+class Inference:
+    def __init__(self, provider, model, side, effort=None, *, sampling=None):
+        self.provider, self.model = provider, model
+        self.effort = effort
+        self.sampling = sampling
+        # A profile with endpoint: gateway goes through a shared Bifrost server. Neither
+        # the player nor a colour-specific URL override may change its destination.
+        self.routed = side == "gateway"
+        if provider == "muse":
+            muse.validate(model, side)
+        if self.routed:
+            if provider not in ("claude", "muse"):
+                raise ValueError("The gateway requires Claude Code or Muse Code")
+            path = "/anthropic" if provider == "claude" else ""
+            self.url = endpoint(credentials.read("ARENA_GATEWAY_URL").rstrip("/") + path)
+            self.key = credentials.read("ARENA_GATEWAY_KEY")
+            return
+        api, base = {
+            "codex": ("OPENAI", "https://api.openai.com"),
+            "claude": ("ANTHROPIC", "https://api.anthropic.com"),
+            "antigravity": ("GEMINI", "https://generativelanguage.googleapis.com"),
+        }[provider]
+        override = os.environ.get("ARENA_" + side.upper() + "_URL")
+        if override:
+            # Never send an ambient API key to a local or custom endpoint.
+            self.key = os.environ.get("ARENA_" + side.upper() + "_KEY")
+        else:
+            # Never send the custom endpoint's key to the hosted provider either.
+            self.key = credentials.read(api + "_API_KEY")
+        self.url = endpoint(override or base)
+
+    def connect(self, path):
+        if self.provider in ("codex", "muse"):
+            allowed = ("/v1/responses",)
+            if self.provider == "codex":
+                allowed += ("/v1/responses/compact",)
+            headers = {"Authorization": "Bearer " + (self.key or "local")}
+        elif self.provider == "antigravity":
+            allowed = (
+                f"/v1beta/models/{self.model}:streamGenerateContent",
+                f"/v1beta/models/{self.model}:generateContent",
+            )
+            headers = {"x-goog-api-key": self.key or "local"}
+        else:
+            allowed = ("/v1/messages", "/v1/messages/count_tokens")
+            headers = {"x-api-key": self.key or "local", "anthropic-version": "2023-06-01"}
+        if path not in allowed:
+            raise ValueError("Not an inference path")
+        if path.endswith(":streamGenerateContent"):
+            path += "?alt=sse"
+        prefix = self.url.path.rstrip("/").removesuffix("/v1")
+        cls = http.client.HTTPSConnection if self.url.scheme == "https" else http.client.HTTPConnection
+        conn = cls(self.url.hostname, self.url.port, timeout=240)
+        return conn, prefix + path, headers
+
+
+@contextlib.contextmanager
+def gateway(path: Path, inference, on_usage=None, trace=None, on_message=None):
+    if inference is None:
+        yield
+        return
+
+    routed = getattr(inference, "routed", False)
+
+    class Handler(BaseHTTPRequestHandler):
+        def address_string(self):
+            return "player"
+
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            # Muse Code checks its catalog at startup. Never proxy discovery
+            # or let the player enumerate other models available to the key.
+            if inference.provider != "muse" or self.path != "/muse-code/models":
+                self.send_error(404)
+                return
+            body = json.dumps({"data": [{"id": muse.CLI_MODEL}]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self):
+            try:
+                route = self.path.split("?")[0]
+                upstream, dest, headers = inference.connect(route)
+                size = int(self.headers.get("Content-Length", "-1"))
+                if not 0 < size <= 48 << 20 or self.headers.get("Transfer-Encoding"):
+                    raise ValueError("Invalid inference request size")
+                body = filter_body(
+                    self.rfile.read(size),
+                    inference.provider,
+                    inference.model,
+                    inference.effort,
+                    trace,
+                    routed=routed,
+                    sampling=getattr(inference, "sampling", None)
+                    if route in ("/v1/messages", "/v1/responses")
+                    else None,
+                )
+            except (ValueError, AttributeError, TypeError, RecursionError) as exc:
+                self.send_error(400, str(exc)[:140])
+                return
+            headers["Content-Type"] = "application/json"
+            if inference.provider == "claude" and (
+                beta := betas(self.headers.get("anthropic-beta", ""))
+            ):
+                headers["anthropic-beta"] = beta
+            usage = None
+            retried = False
+            try:
+                while True:
+                    upstream.request("POST", dest, body, headers)
+                    # getresponse() can detach the socket from HTTPConnection while
+                    # HTTPResponse is still using its buffered reader.
+                    self.server.active = upstream.sock
+                    if stop.is_set():
+                        return
+                    reply = upstream.getresponse()
+                    # Only a rejected request can be retried. Never replay a streamed
+                    # generation, a tool call or an ambiguous network failure.
+                    if not (
+                        routed
+                        and route in ("/v1/messages", "/v1/responses")
+                        and reply.status == 413
+                        and not retried
+                    ):
+                        break
+                    reduced = smaller_image_history(body)
+                    if reduced is None:
+                        break
+                    reply.close()
+                    upstream.close()
+                    self.server.active = None
+                    if stop.is_set():
+                        return
+                    upstream, _, _ = inference.connect(route)
+                    body = reduced
+                    retried = True
+                if reply.status >= 400 and (inference.provider == "antigravity" or routed):
+                    # Keep provider diagnostics and credentials outside the player.
+                    self.send_error(reply.status, "Inference failed")
+                    return
+                content_type = reply.getheader("Content-Type", "application/json")
+                if reply.status == 200 and (on_usage or trace or on_message):
+                    usage = ResponseUsage(
+                        inference.provider,
+                        inference.model,
+                        "text/event-stream" in content_type,
+                        trace,
+                        on_message=on_message
+                        if not dest.endswith(("/compact", "/count_tokens"))
+                        else None,
+                    )
+                self.send_response(reply.status)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Connection", "close")
+                self.end_headers()
+                while chunk := reply.read1(65536):
+                    if usage:
+                        usage.feed(chunk)
+                    self.wfile.write(chunk)
+            except (http.client.HTTPException, OSError):
+                self.close_connection = True
+            finally:
+                upstream.close()
+                self.server.active = None
+                if usage and (counts := usage.finish()) and on_usage and not stop.is_set():
+                    if retried:
+                        counts["image_history_retry"] = True
+                    on_usage(counts)
+
+    class Server(socketserver.UnixStreamServer):
+        active = None
+
+        def get_request(self):
+            client, addr = super().get_request()
+            client.settimeout(30)
+            return client, addr
+
+    with Server(str(path), Handler) as server:
+        path.chmod(0o666)
+        server.timeout = 0.1
+        stop = threading.Event()
+
+        def serve():
+            while not stop.is_set():
+                server.handle_request()
+
+        worker = threading.Thread(target=serve, daemon=True)
+        worker.start()
+        try:
+            yield
+        finally:
+            stop.set()
+            path.unlink(missing_ok=True)
+            # The seat has already stopped. Interrupt a pending provider read
+            # on timeout. close() alone leaves the reader
+            # blocked. Let the handler drain the decoder and close its own socket.
+            active = server.active
+            if active is not None:
+                with contextlib.suppress(OSError):
+                    active.shutdown(socket.SHUT_RDWR)
+            worker.join(0.5)
+            if trace:
+                trace.save(worker_running=worker.is_alive())

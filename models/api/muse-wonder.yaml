@@ -1,0 +1,6 @@
+harness: muse
+model: openrouter/meta/muse-wonder
+effort: high
+temperature: 1.0
+auth: api
+endpoint: gateway
