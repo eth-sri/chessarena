@@ -62,7 +62,7 @@ A player is a model in a coding harness, described by a profile in [`models/`](m
 
 **API keys.** Copy [`.env.example`](.env.example) to `.env` and add your keys, or set them in the environment. To use a key instead of a subscription, write `auth: api` in the profile. Provider charges apply, including for practice.
 
-**Gateway.** Profiles with `endpoint: gateway` go through a [Bifrost](https://docs.getbifrost.ai/) server. Set `ARENA_GATEWAY_URL` to its base URL and `ARENA_GATEWAY_KEY` to its key. The model IDs include the gateway's provider prefix, such as `openrouter/`.
+**Gateway.** Profiles with `endpoint: gateway` go through a [Bifrost](https://docs.getbifrost.ai/) server. Set `ARENA_GATEWAY_URL` to its base URL and `ARENA_GATEWAY_KEY` to its key. The model IDs include the gateway's provider prefix, such as `openrouter/`. Claude Code speaks Anthropic Messages, but Bifrost's Messages route dropped the past reasoning of DeepSeek and Kimi in our tests. [`arena/chat.py`](arena/chat.py) translates to its chat completions route, which keeps it.
 
 **Muse Code.** Install it into this folder without logging in.
 

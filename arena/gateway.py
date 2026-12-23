@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import antigravity, credentials, muse
+from . import antigravity, chat, credentials, muse
 from .usage import ResponseUsage
 
 EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
@@ -196,8 +196,7 @@ class Inference:
         if self.routed:
             if provider not in ("claude", "muse"):
                 raise ValueError("The gateway requires Claude Code or Muse Code")
-            path = "/anthropic" if provider == "claude" else ""
-            self.url = endpoint(credentials.read("ARENA_GATEWAY_URL").rstrip("/") + path)
+            self.url = endpoint(credentials.read("ARENA_GATEWAY_URL"))
             self.key = credentials.read("ARENA_GATEWAY_KEY")
             return
         api, base = {
@@ -231,6 +230,12 @@ class Inference:
             headers = {"x-api-key": self.key or "local", "anthropic-version": "2023-06-01"}
         if path not in allowed:
             raise ValueError("Not an inference path")
+        if self.routed and path == "/v1/messages":
+            # The Messages route loses the model's own past reasoning. chat.py translates.
+            path = "/v1/chat/completions"
+            headers = {"Authorization": "Bearer " + self.key}
+        elif self.routed and self.provider == "claude":
+            path = "/anthropic" + path
         if path.endswith(":streamGenerateContent"):
             path += "?alt=sse"
         prefix = self.url.path.rstrip("/").removesuffix("/v1")
@@ -285,19 +290,23 @@ def gateway(path: Path, inference, on_usage=None, trace=None, on_message=None):
                     if route in ("/v1/messages", "/v1/responses")
                     else None,
                 )
-            except (ValueError, AttributeError, TypeError, RecursionError) as exc:
+                chats = dest.endswith("/v1/chat/completions")
+                wire, streams = chat.request(body) if chats else (body, None)
+            except (ValueError, LookupError, AttributeError, TypeError, RecursionError) as exc:
                 self.send_error(400, str(exc)[:140])
                 return
             headers["Content-Type"] = "application/json"
-            if inference.provider == "claude" and (
-                beta := betas(self.headers.get("anthropic-beta", ""))
+            if (
+                inference.provider == "claude"
+                and not chats
+                and (beta := betas(self.headers.get("anthropic-beta", "")))
             ):
                 headers["anthropic-beta"] = beta
-            usage = None
+            usage = translated = None
             retried = False
             try:
                 while True:
-                    upstream.request("POST", dest, body, headers)
+                    upstream.request("POST", dest, wire, headers)
                     # getresponse() can detach the socket from HTTPConnection while
                     # HTTPResponse is still using its buffered reader.
                     self.server.active = upstream.sock
@@ -323,12 +332,16 @@ def gateway(path: Path, inference, on_usage=None, trace=None, on_message=None):
                         return
                     upstream, _, _ = inference.connect(route)
                     body = reduced
+                    wire = chat.request(body)[0] if chats else body
                     retried = True
                 if reply.status >= 400 and (inference.provider == "antigravity" or routed):
                     # Keep provider diagnostics and credentials outside the player.
                     self.send_error(reply.status, "Inference failed")
                     return
                 content_type = reply.getheader("Content-Type", "application/json")
+                if chats and reply.status == 200:
+                    translated = chat.Reply(streams)
+                    content_type = translated.content_type
                 if reply.status == 200 and (on_usage or trace or on_message):
                     usage = ResponseUsage(
                         inference.provider,
@@ -344,6 +357,15 @@ def gateway(path: Path, inference, on_usage=None, trace=None, on_message=None):
                 self.send_header("Connection", "close")
                 self.end_headers()
                 while chunk := reply.read1(65536):
+                    if translated:
+                        chunk = translated.feed(chunk)
+                    if usage:
+                        usage.feed(chunk)
+                    self.wfile.write(chunk)
+                    if translated and translated.done:
+                        break
+                if translated:
+                    chunk = translated.finish()
                     if usage:
                         usage.feed(chunk)
                     self.wfile.write(chunk)
