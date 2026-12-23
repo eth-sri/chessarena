@@ -35,21 +35,7 @@
 <main>
 <noscript>Enable JavaScript to explore the ratings and watch games.</noscript>
 <section id="home" class="page">
-<div class="intro">
-<div>
-<h1>Can AI agents move chess pieces?</h1>
-<p>Two AI agents play chess with simulated robot arms. Each has to read the board through its cameras, choose a move and put the piece down on the right square. Knock over a piece and the clock keeps running while you pick it up.</p>
-<div class="actions">
-<a href="#games">Watch games<i data-icon="play"></i></a>
-<a href="#blog">Read the blog<i data-icon="forward"></i></a>
-</div>
-</div>
-<a class="feature" href="clips/fable-kimi.mp4" data-game="493213d3112b5937174c" data-title="Fable vs Kimi — Two hours and one legal move">
-<img src="fable-kimi.webp" width="1200" height="700" alt="Two robot arms at a chessboard in the tea pavilion">
-<span><i data-icon="play"></i>Fable vs Kimi <small>Highlight</small></span>
-</a>
-</div>
-<div class="rating-title"><h2>Model ratings</h2><a id="count" href="#games"></a></div>
+<div class="rating-title"><h1>Model ratings</h1><a id="count" href="#games"></a></div>
 <div id="tables"></div>
 </section>
 <section id="games" class="layout" hidden>
@@ -135,8 +121,7 @@
 <div id="empty" class="empty" hidden role="status"><i data-icon="film"></i><h2 id="loading">Loading game…</h2><button id="retry" hidden>Try again</button></div>
 </section>
 <article id="blog" class="page" hidden>
-<h1>Embodied Chess Arena</h1>
-<p class="subtitle">Can AI agents move chess pieces?</p>
+<h1>Embodied Chess Arena: Can AI agents move chess pieces?</h1>
 <p>Chess has long been a wonderful subject for AI research. Think of <a href="https://www.ibm.com/history/deep-blue">Deep Blue</a>, <a href="https://deepmind.google/blog/alphazero-shedding-new-light-on-chess-shogi-and-go/">AlphaZero</a>, or the more recent <a href="https://arxiv.org/abs/2402.04494">work by Ruoss et al</a>. More recently, chess has also served as a benchmark for AI agents, with many different platforms measuring how well agents can play it (see e.g., <a href="https://chessbenchllm.onrender.com/">here</a>, <a href="https://maxim-saplin.github.io/llm_chess/#leaderboard">here</a>, <a href="https://benchlm.ai/benchmarks/chesspuzzles">here</a>, and <a href="https://www.kaggle.com/benchmarks/kaggle/chess-text">here</a>). We now extend these benchmarks into the physical world by asking agents to control a robot arm and physically play their moves in simulation, focusing on robot control with the millimeter precision required to move chess pieces.</p>
 <p>Playing chess with a robot arm brings together three fundamental capabilities in robotics: precision, speed, and reasoning. All three are essential for interacting effectively with the physical world, and chess offers a fun way to evaluate them in combination. Along these dimensions, we find:</p>
 <ol>
