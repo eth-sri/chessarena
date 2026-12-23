@@ -1612,7 +1612,13 @@ body:has(#games:not([hidden])) footer { display: none; }
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 #blog figure { margin: 32px 0; }
-#blog figcaption { font-size: 15px; line-height: 1.5; margin-bottom: 12px; }
+#blog figcaption {
+  text-align: center;
+  text-wrap: balance;
+  font-size: 15px;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
 .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
 #blog table { width: 100%; background: var(--surface); font-size: 14px; line-height: 1.45; }
 #blog :is(th,td) {
