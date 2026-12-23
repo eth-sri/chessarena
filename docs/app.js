@@ -820,6 +820,20 @@ document.onkeydown = (e) => {
   }
 };
 initReview();
+let citationTimer;
+$("copyCitation").onclick = async () => {
+  const button = $("copyCitation"), source = $("bibtex");
+  clearTimeout(citationTimer);
+  try {
+    await navigator.clipboard.writeText(source.textContent);
+    button.textContent = "Copied";
+  } catch {
+    // Keep the citation selectable when clipboard access is turned off.
+    window.getSelection().selectAllChildren(source);
+    button.textContent = "Selected for copying";
+  }
+  citationTimer = setTimeout(() => { button.textContent = "Copy BibTeX"; }, 2200);
+};
 const highlight = $("highlight");
 highlight.append(document.querySelector("#match .pieceCredit").cloneNode(true));
 const clip = $("clipVideo");

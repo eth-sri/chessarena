@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
+<meta name="author" content="Jasper Dekoninck, Robin Staab, Martin Vechev">
 <meta name="description" content="AI agents play chess through cameras and simulated robot arms. See the ratings, watch the games from four angles and read about the benchmark.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self' https://files.sri.inf.ethz.ch; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'">
 <title>Embodied Chess Arena</title>
@@ -25,11 +26,11 @@
 <meta name="twitter:image" content="https://embodiedchessarena.com/ratings-32ccc23a55.png">
 <meta name="twitter:image:alt" content="Embodied Chess Arena ratings for nine players, led by GPT-6.3 Astra at 1899.0 and Expert Policy at 1892.7.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=7e36cda552">
+<link rel="stylesheet" href="style.css?v=7916f97118">
 <script defer src="catalogue.js"></script>
 <script defer src="messages.js?v=c92ef82e0b"></script>
 <script defer src="review.js?v=c4381b5084"></script>
-<script defer src="app.js?v=1cf5f38a04"></script>
+<script defer src="app.js?v=4c64b250ab"></script>
 </head>
 <body>
 <header><div class="top">
@@ -44,6 +45,7 @@
 <a href="#games" data-tab="games"><i data-icon="film"></i>Games</a>
 <a href="#blog" data-tab="blog"><i data-icon="book"></i>Blog</a>
 </nav>
+<a class="labLogo" href="https://sri.inf.ethz.ch/" aria-label="SRI Lab at ETH Zurich"><img src="sri-logo.svg" alt="SRI Lab" width="136" height="24"></a>
 </div></header>
 <main>
 <noscript>Enable JavaScript to explore the ratings and watch games.</noscript>
@@ -135,6 +137,7 @@
 </section>
 <article id="blog" class="page" hidden>
 <h1>Embodied Chess Arena: Can AI agents move chess pieces?</h1>
+<div class="byline"><span>Jasper Dekoninck</span>, <span>Robin Staab</span>, <span>Martin Vechev</span></div>
 <p>Chess has long been a wonderful subject for AI research. Think of <a href="https://www.ibm.com/history/deep-blue">Deep Blue</a>, <a href="https://deepmind.google/blog/alphazero-shedding-new-light-on-chess-shogi-and-go/">AlphaZero</a>, or the more recent <a href="https://arxiv.org/abs/2402.04494">work by Ruoss et al</a>. More recently, chess has also served as a benchmark for AI agents, with many different platforms measuring how well agents can play it (see e.g., <a href="https://chessbenchllm.onrender.com/">here</a>, <a href="https://maxim-saplin.github.io/llm_chess/#leaderboard">here</a>, <a href="https://benchlm.ai/benchmarks/chesspuzzles">here</a>, and <a href="https://www.kaggle.com/benchmarks/kaggle/chess-text">here</a>). We now extend these benchmarks into the physical world by asking agents to control a robot arm and physically play their moves in simulation, focusing on robot control with the millimeter precision required to move chess pieces.</p>
 <p>Playing chess with a robot arm brings together three fundamental capabilities in robotics: precision, speed, and reasoning. All three are essential for interacting effectively with the physical world, and chess offers a fun way to evaluate them in combination. Along these dimensions, we find:</p>
 <ol>
@@ -197,6 +200,18 @@
 <p><a href="clips/deepseek-kimi.mp4" data-game="9a661e6c18f7e3c92c2b" data-title="DeepSeek vs Kimi — 90 minutes for one move" class="clip-link"><strong>DeepSeek vs. Kimi</strong></a><strong>.</strong> DeepSeek used all 90 minutes and 426 robot actions trying to make its first move. Kimi won with all 90 minutes left.</p>
 <p><a href="clips/expert-astra.mp4" data-game="946462b994566d0fd4cd" data-title="Expert Policy vs Astra — Checkmate on move 38" class="clip-link"><strong>Expert Policy vs. Astra</strong></a><strong>.</strong> Across 37 moves, the farthest Astra placed a piece from the center of its square was 0.73 mm. On move 38, our Expert Policy checkmated it.</p>
 <p><a href="clips/fable-kimi.mp4" data-game="493213d3112b5937174c" data-title="Fable vs Kimi — Two hours and one legal move" class="clip-link"><strong>Fable vs. Kimi</strong></a><strong>.</strong> Fable knocked over two pawns and its queen. While picking them up, it knocked over its king. It took Fable 46 minutes and 58 seconds to get all four upright and play 1.e4. Kimi spent 78 minutes on its reply and left nine pieces on their sides.</p>
+<section class="citation" aria-labelledby="citeTitle">
+<div class="row">
+<h3 id="citeTitle">Cite this post</h3>
+<button type="button" id="copyCitation" aria-live="polite">Copy BibTeX</button>
+</div>
+<pre id="bibtex">@misc{dekoninck2026embodied,
+  author = {Jasper Dekoninck and Robin Staab and Martin Vechev},
+  title = {{Embodied Chess Arena}: Can {AI} agents move chess pieces?},
+  year = {2026},
+  url = {https://embodiedchessarena.com/#blog}
+}</pre>
+</section>
 </article>
 </main>
 <footer>

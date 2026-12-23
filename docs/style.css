@@ -139,6 +139,13 @@ main {
   margin-right: 11px;
   color: var(--accent);
 }
+.labLogo {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+}
+.labLogo img { display: block; width: 136px; height: auto; }
 nav {
   height: 100%;
   gap: 30px;
@@ -1354,6 +1361,8 @@ td:nth-child(1) {
   }
   .top:has(#tabs:not([hidden])) .brand svg { width: 28px; height: 28px; margin-right: 8px; }
   .top:has(#tabs:not([hidden])) .wordmark { display: inline; font-size: 16px; }
+  .labLogo { grid-area: 1 / 2; }
+  .labLogo img { width: clamp(84px, 28vw, 120px); }
   #tabs { grid-area: 2 / 1 / 3 / 3; gap: 6px; }
   #tabs a { flex: 1; justify-content: center; font-size: 14px; }
 }
@@ -1445,6 +1454,7 @@ td:nth-child(1) {
 
 /* Public navigation and standings */
 :root { scroll-padding-top: 95px; }
+#home, #blog { scroll-margin-top: 60px; }
 #fullGame, .rating-title, footer {
   display: flex;
   align-items: center;
@@ -1502,7 +1512,32 @@ body:has(#games:not([hidden])) footer { display: none; }
   line-height: 1.13;
   font-weight: 680;
   text-wrap: balance;
+  margin-bottom: 15px;
+}
+.byline {
   margin-bottom: 32px;
+  font-size: 16px;
+  line-height: 1.55;
+  text-wrap: balance;
+}
+.byline span { white-space: nowrap; }
+.citation {
+  margin-top: 36px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+#copyCitation { font-size: 13px; padding-block: 4px; }
+#copyCitation:hover { text-decoration: underline; text-underline-offset: 3px; }
+#bibtex {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.55;
+  user-select: all;
 }
 #blog h2 { margin: 42px 0 18px; font-size: 29px; }
 #blog p, #blog li { margin: 0 0 18px; line-height: inherit; color: var(--text); }
@@ -1565,7 +1600,9 @@ body:has(#games:not([hidden])) footer { display: none; }
   .page { margin-block: 22px; }
   .rating-title { margin-bottom: 22px; }
   #blog { margin-block: 28px; font-size: 16px; }
-  #blog h1 { margin-bottom: 24px; }
+  #blog h1 { margin-bottom: 12px; }
+  .byline { margin-bottom: 24px; font-size: 15px; }
+  .citation { padding: 12px; }
   #blog h2 { font-size: 25px; }
   #blog :is(th,td) { padding: 9px 10px; }
 }
