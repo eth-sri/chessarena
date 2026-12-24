@@ -94,6 +94,35 @@ function playerLabel(parent, r, side) {
   return row;
 }
 const v = $("video");
+// A result is final before the four replay movies finish rendering. The
+// publisher lists an ID only after verifying all four public streams.
+const rendering = new Set(data.pendingReplays);
+const playable = game => !rendering.has(game.id);
+let checkingReplays = false;
+async function updateReplays() {
+  if (checkingReplays || !rendering.size || section !== "games") return;
+  checkingReplays = true;
+  try {
+    const result = await fetch(data.replayStatus, { signal: AbortSignal.timeout(8000) });
+    if (!result.ok) return;
+    const available = await result.json();
+    if (!Array.isArray(available)) return;
+    const before = rendering.size;
+    for (const id of available) rendering.delete(id);
+    if (rendering.size === before) return;
+    if (current && $("stage").hidden && playable(current)) {
+      $("stage").hidden = false;
+      $("renderStatus").hidden = true;
+      loadCamera("overview", current.timing.chapters[position - 1]?.verdict || 0, false);
+      display();
+    }
+    if (section === "games") buildShelf();
+  } catch {
+    // Keep the bundled replays and every game's move record available offline.
+  } finally {
+    checkingReplays = false;
+  }
+}
 let current = null,
   position = 0,
   camera = "overview",
@@ -140,7 +169,7 @@ function mobileStatus(t, committed) {
 }
 function layout() {
   // A visitor with older cached game data still gets the full native movie.
-  const stack = small.matches && !document.fullscreenElement && !!review &&
+  const stack = small.matches && !document.fullscreenElement && !!review && !$("stage").hidden &&
     current?.report.limits.exploration_seconds != null &&
     current.turns.every(turn => turn.clocks_s && turn.elapsed_s != null);
   $("screen").classList.toggle("portrait", stack);
@@ -249,6 +278,8 @@ function buildShelf() {
     return (!target || resultKey(r) === target) && text.includes(q);
   });
   if (filtered.length) {
+    // Keep playable games first while preserving the order within each group.
+    if (rendering.size) filtered.sort((a, b) => Number(playable(b)) - Number(playable(a)));
     for (const g of filtered) {
       const r = g.report;
       const item = add(list, "button", "game");
@@ -265,7 +296,7 @@ function buildShelf() {
         const row = playerLabel(names, r, side);
         add(row, "span", "points", points[i]);
       }
-      add(names, "small", "", reason(r));
+      add(names, "small", "", reason(r) + (playable(g) ? "" : " · Rendering replay"));
       item.onclick = () => {
         if (narrowLibrary.matches) shelfScroll = window.scrollY;
         location.hash = "games/" + g.id;
@@ -410,13 +441,13 @@ function setReplies(g) {
   }));
 }
 const gameMessages = messagePanel("gameMessages", row => {
-  if (row.at == null) return jump(row.ply);
+  if (row.at == null || $("stage").hidden) return jump(row.ply);
   v.pause();
   seekVideo(row.at);
   display();
 });
 function followsPlayback() {
-  return !!current?.timing && !v.error;
+  return !!current?.timing && !$("stage").hidden && !v.error;
 }
 function progress() {
   if (!current) return;
@@ -614,7 +645,14 @@ function select(g) {
     playerLabel(name, r, side);
   }
   v.poster = "data/" + g.id + "/poster.webp";
-  loadCamera("overview", 0, false);
+  $("stage").hidden = !playable(g);
+  $("renderStatus").hidden = playable(g);
+  if (playable(g)) loadCamera("overview", 0, false);
+  else {
+    loadingCamera = null;
+    v.removeAttribute("src");
+    v.load();
+  }
   $("seek").max = g.timing.duration;
   if (!chapters.hidden) {
     const part = (label, start) => {
@@ -645,7 +683,7 @@ function select(g) {
   display();
 }
 const launchFilm = $("launchFilm");
-if (launchFilm) $("startFilm").onclick = () => {
+$("startFilm").onclick = () => {
   $("startFilm").hidden = true;
   launchFilm.controls = true;
   launchFilm.focus({ preventScroll: true });
@@ -655,8 +693,8 @@ let navigation = 0;
 async function route() {
   const token = ++navigation;
   const [tab, id] = location.hash.slice(1).split("/");
-  section = "games";
-  if (section !== "blog") launchFilm?.pause();
+  section = ["games", "blog"].includes(tab) ? tab : "home";
+  if (section !== "blog") launchFilm.pause();
   else if (!launchFilm.poster) launchFilm.poster = launchFilm.dataset.poster;
   for (const name of ["home", "games", "blog"]) $(name).hidden = section !== name;
   for (const link of document.querySelectorAll("[data-tab]")) {
@@ -673,12 +711,13 @@ async function route() {
     return;
   }
   $("games").classList.toggle("browsing", browsing);
+  updateReplays();
   if (browsing) {
     v.pause();
     buildShelf();
     return;
   }
-  const choice = listed || current || data.games[0];
+  const choice = listed || current || data.games.find(playable) || data.games[0];
   if (choice.id !== current?.id) {
     select(null);
     $("loading").textContent = "Loading game…";
@@ -713,7 +752,7 @@ async function route() {
   document.title = title(current) + " | " + arenaName;
 }
 async function toggle() {
-  if (!current?.timing) return;
+  if (!current?.timing || $("stage").hidden) return;
   if (!v.paused) {
     v.pause();
     progress();
@@ -820,7 +859,7 @@ document.onkeydown = (e) => {
 };
 initReview();
 let citationTimer;
-if ($("copyCitation")) $("copyCitation").onclick = async () => {
+$("copyCitation").onclick = async () => {
   const button = $("copyCitation"), source = $("bibtex");
   clearTimeout(citationTimer);
   try {
@@ -867,4 +906,11 @@ for (const result of [...new Set(data.games.map(g => resultKey(g.report)))].sort
   $("why").add(new Option(reason({ reason: result }), result));
 }
 initShelfResize();
+if (rendering.size) {
+  const timer = setInterval(() => {
+    if (!rendering.size) clearInterval(timer);
+    else if (!document.hidden) updateReplays();
+  }, 60000);
+}
+ratings();
 route();

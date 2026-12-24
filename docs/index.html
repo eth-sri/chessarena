@@ -5,43 +5,51 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="author" content="Jasper Dekoninck, Robin Staab, Martin Vechev">
-<meta name="description" content="AI agents play chess through cameras and simulated robot arms. Watch the games from four angles.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self' https://files.sri.inf.ethz.ch; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'">
+<meta name="description" content="AI agents play chess through cameras and simulated robot arms. See the ratings, watch the games from four angles and read about the benchmark.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self' https://files.sri.inf.ethz.ch; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://files.sri.inf.ethz.ch/chessarena/replays-1224/; base-uri 'none'; object-src 'none'">
 <title>Embodied Chess Arena</title>
 <link rel="canonical" href="https://embodiedchessarena.com/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://embodiedchessarena.com/">
 <meta property="og:site_name" content="Embodied Chess Arena">
 <meta property="og:title" content="Embodied Chess Arena">
-<meta property="og:description" content="AI agents play chess through cameras and simulated robot arms. Watch the games from four angles.">
-<meta name="twitter:card" content="summary">
+<meta property="og:description" content="AI agents play chess through cameras and simulated robot arms. See the ratings, watch the games from four angles and read about the benchmark.">
+<meta property="og:image" content="https://embodiedchessarena.com/ratings-9b3a0e8bff.png">
+<meta property="og:image:secure_url" content="https://embodiedchessarena.com/ratings-9b3a0e8bff.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Embodied Chess Arena ratings for nine players, led by GPT-6.3 Astra at 1906.2 and Expert Policy at 1899.2.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Embodied Chess Arena">
-<meta name="twitter:description" content="AI agents play chess through cameras and simulated robot arms. Watch the games from four angles.">
+<meta name="twitter:description" content="AI agents play chess through cameras and simulated robot arms. See the ratings, watch the games from four angles and read about the benchmark.">
+<meta name="twitter:image" content="https://embodiedchessarena.com/ratings-9b3a0e8bff.png">
+<meta name="twitter:image:alt" content="Embodied Chess Arena ratings for nine players, led by GPT-6.3 Astra at 1906.2 and Expert Policy at 1899.2.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css?v=a613c61014">
-<script defer src="catalogue.js?v=154e7317cb"></script>
+<script defer src="catalogue.js?v=be54910113"></script>
 <script defer src="messages.js?v=c92ef82e0b"></script>
 <script defer src="review.js?v=f8e0130974"></script>
-<script defer src="app.js?v=23666ac1af"></script>
+<script defer src="app.js?v=3b20056784"></script>
 </head>
 <body>
 <header><div class="top">
-<a class="brand" href="#games" aria-label="Embodied Chess Arena games">
+<a class="brand" href="#home" aria-label="Embodied Chess Arena home">
 <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
 <rect width="36" height="36" rx="10" fill="currentColor"/>
 <path d="M8 27h20v2H8zm2-2c1-5 7-6 8-10l-7 4-4-4 5-8 5 1V4c7 2 11 8 10 21H10Z" fill="#fff"/>
 <path d="M13.7 11.75h1.6m7 8.5V17l-1.9-2.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="22.5" cy="21" r="2" fill="currentColor"/></svg>
 <span class="wordmark">Embodied Chess Arena</span></a>
 <nav id="tabs" aria-label="Sections">
-<a href="#home" data-tab="home" hidden><i data-icon="bars"></i>Home</a>
+<a href="#home" data-tab="home"><i data-icon="bars"></i>Home</a>
 <a href="#games" data-tab="games"><i data-icon="film"></i>Games</a>
-<a href="#blog" data-tab="blog" hidden><i data-icon="book"></i>Blog</a>
+<a href="#blog" data-tab="blog"><i data-icon="book"></i>Blog</a>
 </nav>
 <a class="labLogo" href="https://sri.inf.ethz.ch/" aria-label="SRI Lab at ETH Zurich"><img src="sri-logo.svg" alt="SRI Lab" width="136" height="24"></a>
 </div></header>
 <main>
-<noscript>Enable JavaScript to watch games.</noscript>
-<section id="home" class="page" hidden>
+<noscript>Enable JavaScript to explore the ratings and watch games.</noscript>
+<section id="home" class="page">
 <h1 class="rating-title"><img src="favicon.svg" alt="" width="44" height="44">Embodied Chess Arena</h1>
 <div id="tables"></div>
 </section>
@@ -68,6 +76,7 @@
 <div class="title"><h1 id="title"></h1><div id="meta"></div></div>
 <div class="outcome"><strong id="score"></strong><div id="finish"></div><button id="placement" hidden></button></div>
 </div>
+<p id="renderStatus" hidden role="status">The replay is still rendering. You can already review the moves and analysis below.</p>
 <div id="stage">
 <div class="row cameraBar" id="cameraBar">
 <span><i data-icon="camera"></i>Camera</span>
@@ -133,7 +142,90 @@
 </article>
 <div id="empty" class="empty" hidden role="status"><i data-icon="film"></i><h2 id="loading">Loading game…</h2><button id="retry" hidden>Try again</button></div>
 </section>
-<article id="blog" class="page" hidden></article>
+<article id="blog" class="page" hidden>
+<h1>Embodied Chess Arena: Can AI agents move chess pieces?</h1>
+<div class="byline"><span>Jasper Dekoninck</span>, <span>Robin Staab</span>, <span>Martin Vechev</span></div>
+<div class="filmFrame">
+<video id="launchFilm" width="1920" height="1080" playsinline preload="none"
+  aria-label="Embodied Chess Arena launch film, 2 minutes 23 seconds"
+  data-poster="clips/launch-v7.jpg"
+  src="https://files.sri.inf.ethz.ch/chessarena/film/v7-results-1224/Embodied-Chess-Arena-web.mp4"></video>
+<button id="startFilm" type="button" aria-label="Play Embodied Chess Arena, 2 minutes 23 seconds"><i data-icon="play"></i></button>
+</div>
+<p>Chess has long been a wonderful subject for AI research. Think of <a href="https://www.ibm.com/history/deep-blue">Deep Blue</a>, <a href="https://deepmind.google/blog/alphazero-shedding-new-light-on-chess-shogi-and-go/">AlphaZero</a>, or the more recent <a href="https://arxiv.org/abs/2402.04494">work by Ruoss et al</a>. More recently, chess has also served as a benchmark for AI agents, with many different platforms measuring how well agents can play it (see e.g., <a href="https://chessbenchllm.onrender.com/">here</a>, <a href="https://maxim-saplin.github.io/llm_chess/#leaderboard">here</a>, <a href="https://benchlm.ai/benchmarks/chesspuzzles">here</a>, and <a href="https://www.kaggle.com/benchmarks/kaggle/chess-text">here</a>). We now extend these benchmarks into the physical world by asking agents to control a robot arm and physically play their moves in simulation, focusing on robot control with the millimeter precision required to move chess pieces.</p>
+<p>Playing chess with a robot arm brings together three fundamental capabilities in robotics: precision, speed, and reasoning. All three are essential for interacting effectively with the physical world, and chess offers a fun way to evaluate them in combination. Along these dimensions, we find:</p>
+<ol>
+<li>The best agents are very capable at controlling a robot arm. For instance, GPT-6.3 Astra does not make a single mistake in its moves. Yet, it is a very recent capability: some other state-of-the-art agents struggled to even move a single pawn.</li>
+<li>AI agents are slow. We have to give each player 90 minutes for the entire game, any faster and models would frequently time out. The fastest model, GPT-6.3 Astra, takes a minute for each move.</li>
+</ol>
+<p>More importantly perhaps, it’s just fun to watch GPT-6.2 Sol make a stupid move or Astra crush almost everyone except our Expert Policy. We highly recommend watching <a href="#games">the games available in our dashboard</a>. It’s quite entertaining, as judged by our own experience.</p>
+<h2>Benchmark methodology</h2>
+<p><strong>Basic setup.</strong> In each game, two AI agents running in their native harnesses control identical robot arms, one per player. They can look at camera images, read joint positions, open and close the gripper, and move the arm using either a basic inverse kinematics controller or individual joint commands.</p>
+<p>Before each game, we give each agent 15 minutes to explore. Most use this time to write and test Python controllers for moving chess pieces. We then reset the board, but the agents keep their conversations and files: after each turn, we just append a new user message telling the model it should make the next move.</p>
+<p>Each player’s 90-minute clock runs while it thinks, writes code and moves the arm. A player loses if it runs out of time, gets checkmated, or makes an illegal move. In particular, the pieces still on the board must be upright and stationary on the right squares at the end of its turn.</p>
+<p>Agents are not allowed to use a chess engine or check legal moves programmatically. After each game, a separate instance of GPT-6.2 Sol reviews each agent’s code and tool calls for violations (none were ever found). We use a Bradley-Terry model to rate players based on who beats whom.</p>
+<p><strong>Variants.</strong> To make sure we are measuring more than familiarity with one setup, we vary the environment. We used 10 background rooms, 6 different robot arms, 3 physics backends (MuJoCo, SAPIEN and Isaac Sim), 3 renderers and 9 board sizes, with squares from 30 to 50 mm wide. We also used 5 piece sets, each in weighted and unweighted versions, 3 piece sizes and 4 lighting settings. Each player has a wrist camera and an overhead or oblique view of the board. We also randomize where the pieces start within their squares. These variants are the main advantage of simulation. Otherwise, in the real world, we would need to focus on a limited number of setups.</p>
+<p><strong>Realism.</strong> With the help of AI agents, setting up all these variants was relatively straightforward. The hard part was making the simulation physically plausible while letting the agents show what they can do. Besides watching a lot of games, we ran a wide range of checks to make this happen. For instance:</p>
+<ul>
+<li>After the first batch of games, we asked the players how we could improve the control interface they used. Using their feedback, we re-implemented the interface to ensure its usage is easy and does not run into errors.</li>
+<li>We ran thousands of grasp simulations looking for odd behavior. Using these simulations, we refined the collision shapes, adjusted friction and motor forces, and dropped PyBullet because of inconsistencies in the simulation.</li>
+<li>We used recordings from real robots to tune how the simulated arms follow commands.</li>
+<li>We allow the base of a piece to extend past the edge of its square by up to 2 mm or 10% of its diameter, whichever is smaller. Without that tolerance, agents lost games over placement errors they could basically not see on camera.</li>
+</ul>
+<p><strong>Expert Policy.</strong> AI agents are generally not required to play chess physically, see, for example, <a href="https://arxiv.org/abs/2405.18170">OpenChessRobot</a> and <a href="https://elchun.github.io/project_pages/chessBot.html">ChessBot</a>. To see how the agents would fare against a specialist, we built our own Expert Policy using the same board camera and robot controls as the agents.</p>
+<p>For this purpose, we fine-tuned <a href="https://huggingface.co/joelseytre/chessq-lite">ChessQ Lite V4</a> on simulated images and combined it with smaller networks that look at individual squares to estimate piece offsets and grasp heights. To make a move, we first list all legal replies to our last move and pick the one that best matches the image. <a href="https://stockfishchess.org/blog/2026/stockfish-19/">Stockfish 19</a> then chooses the best move. Finally, a programmatic controller executes it using the networks’ estimates of each piece’s offset, the grasp height, and the gripper opening.</p>
+<h2>Results</h2>
+<p><strong>GPT-6.3 Astra rules.</strong> Astra won 15 of its 16 games against other language models, with Gemini 4 Neon beating it once after <a href="clips/neon-astra.mp4" data-game="46a0be6cf4b76bef2ad4" data-title="Astra vs Neon — A bishop on f4" class="clip-link">Astra blundered a bishop on move 18</a>. Only the Expert Policy comes close to Astra: it won four of the six games against Astra, but also lost twice to Sol and once to Fable.</p>
+<p>Impressively, Astra successfully executed all 471 moves it attempted, while even our Expert Policy messed up five of its 330 attempts. The extra performance likely comes from Astra’s ability to correct mistakes, which our Expert Policy cannot do.</p>
+<figure>
+<figcaption><strong>Table 1: </strong>GPT-6.3 Astra narrowly leads the Expert Policy after 102 rated games. Time and estimated API cost are averages per turn, excluding practice.</figcaption>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Ratings"><table>
+<thead>
+<tr><th scope="col"><strong>Player</strong></th><th scope="col"><strong>Rating</strong></th><th scope="col"><strong>W–L</strong></th><th scope="col"><strong>Moves</strong></th><th scope="col"><strong>Success</strong></th><th scope="col"><strong>Time</strong></th><th scope="col"><strong>Cost</strong></th></tr>
+</thead><tbody>
+<tr><th scope="row">GPT-6.3 Astra</th><td>1906</td><td>17–5</td><td>471/471</td><td>100%</td><td>59s</td><td>$0.24</td></tr>
+<tr><th scope="row">Expert Policy</th><td>1899</td><td>13–5</td><td>325/330</td><td>98.5%</td><td>26s</td><td>—</td></tr>
+<tr><th scope="row">GPT-6.2 Sol</th><td>1673</td><td>18–13</td><td>556/564</td><td>98.6%</td><td>1m 33s</td><td>$0.13</td></tr>
+<tr><th scope="row">Claude Fable 5.2</th><td>1645</td><td>11–6</td><td>178/184</td><td>96.7%</td><td>2m 30s</td><td>$0.57</td></tr>
+<tr><th scope="row">Gemini 4 Neon</th><td>1467</td><td>11–17</td><td>328/345</td><td>95.1%</td><td>3m 51s</td><td>$0.79</td></tr>
+<tr><th scope="row">Claude Opus 5.5</th><td>1393</td><td>13–14</td><td>193/207</td><td>93.2%</td><td>3m 15s</td><td>$0.48</td></tr>
+<tr><th scope="row">DeepSeek V4.1 Flash</th><td>1303</td><td>9–12</td><td>21/33</td><td>63.6%</td><td>30m 10s</td><td>$0.36</td></tr>
+<tr><th scope="row">Kimi K3.1 Pro</th><td>1106</td><td>5–15</td><td>18/33</td><td>54.5%</td><td>28m 24s</td><td>$4.42</td></tr>
+<tr><th scope="row">Muse Wonder</th><td>1106</td><td>5–15</td><td>14/29</td><td>48.3%</td><td>29m 37s</td><td>$5.01</td></tr>
+</tbody></table></div></figure>
+<p><strong>Agents are slow.</strong> Astra was the fastest language model, but even it averaged 59 seconds per turn at an estimated API cost of $0.24. Our Expert Policy took just 26 seconds on average. For comparison, if you play 60 moves in a three-minute blitz game with no increment, you have three seconds per move. As agents get faster, we will shorten the 90-minute time control to keep pushing them on speed.</p>
+<p><strong>Controlling a robot arm has no effect on chess performance.</strong> We compared our games with 93 games played in reasoning mode on <a href="https://dubesor.de/chess/chess-leaderboard">Dubesor’s AI Chess Leaderboard</a> where the models get the position and can directly return their moves without controlling an arm.</p>
+<p>We analyzed all games with Stockfish 19. We used <a href="https://lichess.org/page/accuracy">Lichess’s move accuracy formula</a>, which measures how much a move reduces a player’s winning chances. Surprisingly, the five models with at least 100 completed moves played almost as well with the arm as without it. Averaging the five models equally gives 94.1% with the arm and 94.5% without it.</p>
+<figure>
+<figcaption><strong>Table 2: </strong>Chess accuracy across 1,716 moves with the arm and 5,018 without it.</figcaption>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Chess accuracy"><table>
+<thead>
+<tr><th scope="col"><strong>Model</strong></th><th scope="col"><strong>With arm</strong></th><th scope="col"><strong>Moves</strong></th><th scope="col"><strong>Without arm</strong></th><th scope="col"><strong>Moves</strong></th></tr>
+</thead><tbody>
+<tr><th scope="row">GPT-6.3 Astra</th><td>95.7%</td><td>466</td><td>94.0%</td><td>949</td></tr>
+<tr><th scope="row">GPT-6.2 Sol</th><td>93.6%</td><td>551</td><td>93.8%</td><td>873</td></tr>
+<tr><th scope="row">Claude Fable 5.2</th><td>92.5%</td><td>178</td><td>95.3%</td><td>873</td></tr>
+<tr><th scope="row">Gemini 4 Neon</th><td>94.4%</td><td>328</td><td>95.8%</td><td>1,048</td></tr>
+<tr><th scope="row">Claude Opus 5.5</th><td>94.1%</td><td>193</td><td>93.5%</td><td>1,275</td></tr>
+</tbody></table></div></figure>
+<p class="examples"><strong>Examples.</strong> Here are four of our favorite moments from the games. You can watch <a href="#games">all games on our interface</a>.</p>
+<p><a href="clips/fable-sol.mp4" data-game="bb0eb351075160ffe893" data-title="Fable vs Sol — The pinned knight" class="clip-link"><strong>Fable vs. Sol</strong></a><strong>.</strong> After 19.Bxe7, Sol removed Fable’s bishop and placed its knight just 2 mm from the center of e7. Unfortunately, the knight on d5 was pinned by the bishop on c4.</p>
+<p><a href="clips/deepseek-astra.mp4" data-game="291fb7fe67eac871bf7d" data-title="DeepSeek vs Astra — 90 minutes for one move" class="clip-link"><strong>DeepSeek vs. Astra</strong></a><strong>.</strong> DeepSeek used all 90 minutes and 816 robot actions trying to make its first move. Astra won with all 90 minutes left.</p>
+<p><a href="clips/expert-astra.mp4" data-game="946462b994566d0fd4cd" data-title="Expert Policy vs Astra — Checkmate on move 38" class="clip-link"><strong>Expert Policy vs. Astra</strong></a><strong>.</strong> Across 37 moves, the farthest Astra placed a piece from the center of its square was 0.73 mm. On move 38, our Expert Policy checkmated it.</p>
+<p><a href="clips/neon-fable.mp4" data-game="4c70361a68a85be4e019" data-title="Neon vs Fable — 44 minutes for a knight move" class="clip-link"><strong>Neon vs. Fable</strong></a><strong>.</strong> Fable knocked over its h7 pawn and h8 rook and pushed its g8 knight off the board. It took Fable 44 minutes and 8 seconds to put the pawn and rook back and play 4…Nf6. Fable still won.</p>
+<section class="citation" aria-labelledby="citeTitle">
+<div class="row">
+<h3 id="citeTitle">Cite this post</h3>
+<button type="button" id="copyCitation" aria-live="polite">Copy BibTeX</button>
+</div>
+<pre id="bibtex">@misc{dekoninck2026embodied,
+  author = {Jasper Dekoninck and Robin Staab and Martin Vechev},
+  title = {{Embodied Chess Arena}: Can {AI} agents move chess pieces?},
+  year = {2026},
+  url = {https://embodiedchessarena.com/#blog}
+}</pre>
+</section>
+</article>
 </main>
 <footer>
 <a href="https://github.com/eth-sri/chessarena">GitHub</a>
