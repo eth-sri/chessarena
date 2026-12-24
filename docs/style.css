@@ -1220,16 +1220,25 @@ td:nth-child(1) {
     grid-column: span 10;
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 450px) {
   #tables tbody tr {
-    padding-inline: 10px;
+    padding-inline: clamp(7px, 10vw - 25px, 16px);
+  }
+  #tables td:nth-child(-n+3) {
+    font-size: clamp(12px, 3.65vw, 14px);
+    line-height: 21px;
+  }
+  #tables td:first-child {
+    grid-column: span 1;
   }
   #tables td:nth-child(2) {
-    grid-column: span 11;
+    grid-column: span 14;
   }
   #tables td:nth-child(3) {
-    grid-column: span 7;
+    grid-column: span 5;
   }
+}
+@media (max-width: 360px) {
   #title { font-size: 15px; }
   #time { font-size: 10px; }
   #download { display: none; }
