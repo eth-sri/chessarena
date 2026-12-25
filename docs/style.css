@@ -1559,9 +1559,10 @@ body:has(#games:not([hidden])) footer { display: none; }
   text-wrap: balance;
 }
 .byline span { white-space: nowrap; }
+#blog .launchFeature { margin: 0 0 clamp(24px, 3vw, 32px); }
 .filmFrame {
   position: relative;
-  margin-bottom: clamp(24px, 3vw, 32px);
+  margin-bottom: 12px;
   border-radius: 12px;
   overflow: hidden;
   background: #000;
