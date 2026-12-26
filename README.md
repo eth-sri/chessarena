@@ -51,7 +51,7 @@ A player is a model in a coding harness, described by a profile in [`models/`](m
 | Harness | Profiles | Access |
 | --- | --- | --- |
 | `codex`: Codex CLI 0.179.0 | [GPT-6.2 Sol](models/gpt-6.2-sol.yaml), [GPT-6.3 Astra](models/gpt-6.3-astra.yaml) | ChatGPT subscription or `OPENAI_API_KEY` |
-| `claude`: Claude Code 2.1.355 | [Claude Opus 5.5](models/claude-opus-5-5.yaml), [Claude Fable 5.2](models/claude-fable-5-2.yaml) | Claude subscription or `ANTHROPIC_API_KEY` |
+| `claude`: Claude Code 2.1.358 | [Claude Opus 5.6](models/claude-opus-5-6.yaml), [Claude Opus 5.5](models/claude-opus-5-5.yaml), [Claude Fable 5.2](models/claude-fable-5-2.yaml) | Claude subscription or `ANTHROPIC_API_KEY` |
 | `claude`: Claude Code 2.1.355 | [DeepSeek V4.1 Flash](models/api/deepseek-v4.1-flash-1214.yaml), [Kimi K3.1 Pro](models/api/kimi-k3.1-pro.yaml) | Gateway |
 | `antigravity`: Antigravity CLI 1.5.30 (`agy`) | [Gemini 4 Neon](models/api/gemini-4-neon.yaml) | `GEMINI_API_KEY` |
 | `muse`: Muse Code 1.5.1-R11278.1 | [Muse Wonder](models/api/muse-wonder.yaml) | Gateway |
@@ -115,7 +115,7 @@ When a Claude subscription reaches its five-hour limit, the runner moves the int
 
 ```bash
 uv run python -m arena play --preset metro --seconds 5400 \
-  --white-model models/gpt-6.2-sol.yaml --black-model models/claude-opus-5-5.yaml
+  --white-model models/gpt-6.2-sol.yaml --black-model models/claude-opus-5-6.yaml
 ```
 
 Choose any [environment](#environments) with `--preset`, `--arm`, `--room`, `--cameras`, `--pieces`, `--simulator`, `--renderer`, `--lighting` and the other options in `--help`. These also work with two commands that need no model:

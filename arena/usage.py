@@ -31,7 +31,7 @@ class Rates:
 # https://api-docs.deepseek.com/quick_start/pricing/
 # https://dev.meta.ai/docs/pricing-rate-limits
 # https://www.kimi.ai/resources/kimi-k3-1-pro-pricing
-PRICING_DATE = "2026-12-18"
+PRICING_DATE = "2026-12-24"
 DEEPSEEK_FLASH = "openrouter/deepseek/deepseek-v4.1-flash-1214"
 MUSE_WONDER = "openrouter/meta/muse-wonder"
 KIMI_K31_PRO = "openrouter/moonshotai/kimi-k3.1-pro"
@@ -39,6 +39,7 @@ STANDARD = {
     "gpt-6.2-sol": Rates(2, 0.10, 10, 2.5, 5),
     "gpt-6.3-astra": Rates(8, 0.40, 40, 10, 20),
     "claude-opus-5-5": Rates(4, 0.20, 20, 5, 8),
+    "claude-opus-5-6": Rates(4, 0.20, 20, 5, 8),
     "claude-fable-5-2": Rates(8, 0.20, 40, 10, 16),
     "gemini-4-neon": Rates(3, 0.15, 15),
     # Use peak rates at all hours for comparable games. Writes cost as much as cache misses.
