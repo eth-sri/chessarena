@@ -149,9 +149,14 @@ class ApiTurn:
         self.drafts = {}
 
     def add(self, data, args, key=None):
-        if key and key in self.pending:
-            return
         row = call(self.ply, data["name"], args)
+        if key and key in self.pending:
+            # Responses repeats each finished item in the response summary.
+            if self.provider in ("codex", "muse") and self.pending[key] == row:
+                return
+            # Conflicting calls in a single reply cannot be matched reliably.
+            # Preserve both inputs for review.
+            self.error = True
         self.calls.append(row)
         if key:
             self.pending[key] = row
@@ -190,6 +195,7 @@ class ApiTurn:
                     if kind in ("function_call", "custom_tool_call"):
                         key = "arguments" if kind == "function_call" else "input"
                         self.add(item, item[key], item["call_id"])
+                        self.drafts.pop(item.get("id"), None)
                     elif kind.endswith("_call") and kind != "tool_search_call":
                         self.error = True
             elif self.provider == "claude":
@@ -248,6 +254,10 @@ class ApiTurn:
         except (ValueError, KeyError, TypeError, AttributeError, IndexError):
             # Result formats vary. Only a call's input can establish a violation.
             pass
+        finally:
+            # Call IDs are scoped to a reply. A later request can legitimately
+            # produce the same ID again, even for an identical action.
+            self.pending.clear()
 
     def save(self, *, worker_running=False):
         self.path.parent.mkdir(mode=0o700, exist_ok=True)

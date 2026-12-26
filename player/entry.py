@@ -68,6 +68,8 @@ def codex(turn, url):
 
 def claude(turn, url):
     os.environ["MCP_TOOL_TIMEOUT"] = str(1000 * turn["tool_timeout_s"])
+    # Otherwise Claude Code drops a call after 30 silent minutes. Zero turns this off.
+    os.environ["CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT"] = "0"
     os.environ.update(
         ANTHROPIC_BASE_URL=url,
         ANTHROPIC_API_KEY="local",
@@ -110,7 +112,12 @@ def muse(turn, url):
         Path("AGENTS.md").write_text(turn["rules"])
     settings = Path.home() / ".config/muse/settings.json"
     settings.parent.mkdir(parents=True, exist_ok=True)
-    arm = {"transport": "stdio", "command": sys.executable, "args": arm_args(turn)}
+    arm = {
+        "transport": "stdio",
+        "command": sys.executable,
+        "args": arm_args(turn),
+        "tool_timeout_sec": turn["tool_timeout_s"],
+    }
     config = {
         "schema_version": 1,
         "mcp_servers": {"arm": arm},
@@ -178,7 +185,12 @@ def antigravity(turn, url):
     config = home / "config"
     agent = config / "agents/arena/agent.md"
     agent.parent.mkdir(parents=True, exist_ok=True)
-    server = {"command": sys.executable, "args": arm_args(turn)}
+    # Antigravity drops a call after 180 seconds by default.
+    server = {
+        "command": sys.executable,
+        "args": arm_args(turn),
+        "timeoutSeconds": turn["tool_timeout_s"],
+    }
     (config / "mcp_config.json").write_text(json.dumps({"mcpServers": {"arm": server}}))
     agent.write_text(
         """---
@@ -241,8 +253,15 @@ def end_exploration():
                 pass
 
 
+def interrupt_on_flag(proc):
+    # The CLI has its own stdin. The host sends Ctrl-C here only after closing
+    # the arm and inference sockets, so the CLI can flush completed tool results.
+    if os.read(sys.stdin.fileno(), 1) == b"\x03":
+        proc.send_signal(signal.SIGINT)
+
+
 def main():
-    turn = json.load(sys.stdin)
+    turn = json.loads(sys.stdin.buffer.readline())
     if not turn["session"] and sorted(os.listdir(".")) != [".git"]:
         raise RuntimeError("Expected an empty Git repository")
     if turn["provider"] == "demo":
@@ -259,6 +278,8 @@ def main():
         # This process lives under the container's unprivileged UID. Its only
         # writable storage is the private in-memory volume and temporary space.
         proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
+        if turn.get("exploring") and turn["provider"] == "claude":
+            threading.Thread(target=interrupt_on_flag, args=(proc,), daemon=True).start()
         session = None
         completed = False
         for line in proc.stdout:

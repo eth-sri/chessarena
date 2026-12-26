@@ -8,6 +8,7 @@ counterpart is an error, never a silent omission.
 """
 
 import json
+from uuid import uuid4
 
 FIELDS = {"model", "system", "messages", "tools", "max_tokens", "stream", "output_config"}
 FIELDS |= {"temperature", "top_p", "top_k", "thinking"}
@@ -70,6 +71,17 @@ def assistant(content):
     return message
 
 
+def tool_result(block):
+    """Chat has no is_error field. Keep the status alongside the original output."""
+    content = parts(block.get("content") or "")
+    if not block.get("is_error"):
+        return content
+    marker = "[Tool failed]"
+    if isinstance(content, str):
+        return f"{marker}\n{content}" if content else marker
+    return [{"type": "text", "text": marker}, *content]
+
+
 def conversation(payload):
     if payload.get("system"):
         yield {"role": "system", "content": parts(payload["system"])}
@@ -86,7 +98,7 @@ def conversation(payload):
                     yield {
                         "role": "tool",
                         "tool_call_id": block["tool_use_id"],
-                        "content": parts(block.get("content") or ""),
+                        "content": tool_result(block),
                     }
             rest = [block for block in content if block["type"] != "tool_result"]
             if rest:
@@ -124,7 +136,8 @@ def request(raw):
         body["reasoning_effort"] = "none"
     elif "effort" in config:
         body["reasoning_effort"] = config["effort"]
-    return json.dumps(body, allow_nan=False).encode(), bool(payload.get("stream"))
+    wire = json.dumps(body, allow_nan=False, separators=(",", ":")).encode()
+    return wire, bool(payload.get("stream"))
 
 
 def usage(counts):
@@ -151,6 +164,7 @@ class Reply:
         self.partial = b""
         self.message = None
         self.open = None
+        self.provider_id = None
         self.calls = set()
         self.counts = {}
         self.stop = None
@@ -226,16 +240,32 @@ class Reply:
 
     def call(self, call):
         function = call.get("function") or {}
-        key = call.get("id")
+        provider_id = call.get("id")
+        slot = ("tool_use", call.get("index", 0))
         # Later pieces of one call repeat its index and may leave out its ID.
-        current = self.open == ("tool_use", call.get("index", 0))
-        if not current or key not in (None, "", self.message["content"][-1]["id"]):
-            if not key or key in self.calls or not function.get("name"):
+        if self.open != slot or provider_id not in (None, "", self.provider_id):
+            key = (slot, provider_id)
+            if (
+                not isinstance(provider_id, str)
+                or not provider_id
+                or key in self.calls
+                or not function.get("name")
+            ):
                 raise ValueError("Unordered tool call")
             self.calls.add(key)
-            block = {"type": "tool_use", "id": key, "name": function["name"], "input": {}}
-            self.start(("tool_use", call.get("index", 0)), block)
+            self.provider_id = provider_id
+            # Providers can reuse IDs across replies. Claude Code deduplicates by ID
+            # across the session, so give each new call its own stable history ID.
+            block = {
+                "type": "tool_use",
+                "id": "call_" + uuid4().hex,
+                "name": function["name"],
+                "input": {},
+            }
+            self.start(slot, block)
             self.args = ""
+        elif function.get("name") and function["name"] != self.message["content"][-1]["name"]:
+            raise ValueError("Inconsistent tool name")
         if text := function.get("arguments"):
             self.args += text
             self.emit(

@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 from . import antigravity, chat, credentials, muse
 from .usage import ResponseUsage
 
+GATEWAY_REQUEST_BYTES = 32_000_000
 EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
 
 
@@ -33,61 +34,73 @@ def betas(value):
 
 
 def tool_images(payload):
-    """Yield batches of tool images newest first, for the Messages and Responses APIs."""
+    """Newest batches first. Parallel camera results belong to the same reply."""
     messages = payload.get("messages")
-    if not isinstance(messages, list):
-        items = payload.get("input")
-        if not isinstance(items, list):
-            return
-        images = []
-        for item in reversed(items):
-            if not isinstance(item, dict) or item.get("type") != "function_call_output":
-                if images:
-                    yield images
-                    images = []
-                continue
-            parts = item.get("output")
-            if isinstance(parts, list):
-                images.extend(
-                    p for p in parts if isinstance(p, dict) and p.get("type") == "input_image"
-                )
-        if images:
-            yield images
+    chat_format = isinstance(messages, list)
+    items = messages if chat_format else payload.get("input")
+    if not isinstance(items, list):
         return
-    for message in reversed(messages):
-        if not isinstance(message, dict) or message.get("role") != "user":
-            continue
-        content = message.get("content")
-        if not isinstance(content, list):
-            continue
-        images = []
-        for block in content:
-            if not isinstance(block, dict) or block.get("type") != "tool_result":
-                continue
-            parts = block.get("content")
+    if chat_format:
+        field, tool, content, image = "role", "tool", "content", "image_url"
+    else:
+        field, tool, content, image = "type", "function_call_output", "output", "input_image"
+    batch = []
+    for item in reversed(items):
+        if isinstance(item, dict) and item.get(field) == tool:
+            parts = item.get(content)
             if isinstance(parts, list):
-                images.extend(p for p in parts if isinstance(p, dict) and p.get("type") == "image")
-        if images:
-            yield images
+                batch.extend(p for p in parts if isinstance(p, dict) and p.get("type") == image)
+            continue
+        if batch:
+            yield batch
+            batch = []
+        # Untranslated Messages groups all results in one user message.
+        if chat_format and isinstance(item, dict) and item.get("role") == "user":
+            blocks = item.get("content")
+            if not isinstance(blocks, list):
+                continue
+            images = [
+                p
+                for block in blocks
+                if isinstance(block, dict)
+                and block.get("type") == "tool_result"
+                and isinstance(block.get("content"), list)
+                for p in block["content"]
+                if isinstance(p, dict) and p.get("type") == "image"
+            ]
+            if images:
+                yield images
+    if batch:
+        yield batch
 
 
-def smaller_image_history(body):
-    """On a size rejection, keep the most recent batch of images and all tool text."""
-    payload = json.loads(body)
-    batches = tool_images(payload)
-    next(batches, None)
-    changed = False
-    for images in batches:
-        for image in images:
+def compact_json(value):
+    return json.dumps(value, allow_nan=False, separators=(",", ":")).encode()
+
+
+def fit_image_history(wire, limit):
+    """Fit a compact, translated request by replacing the fewest oldest batches.
+
+    Never touch the newest batch, tool inputs, text, reasoning or user images.
+    Count bytes per replacement so we need only one final serialization.
+    """
+    payload = json.loads(wire)
+    batches = list(tool_images(payload))
+    total = sum(map(len, batches))
+    size, removed = len(wire), 0
+    for batch in reversed(batches[1:]):
+        if size <= limit:
+            break
+        for image in batch:
             kind = "input_text" if image["type"] == "input_image" else "text"
+            notice = {"type": kind, "text": "[Earlier image omitted for size]"}
+            size += len(compact_json(notice)) - len(compact_json(image))
             image.clear()
-            image.update(type=kind, text="[Earlier image omitted after request size limit]")
-            changed = True
-    if changed:
-        reduced = json.dumps(payload, allow_nan=False, separators=(",", ":")).encode()
-        if len(reduced) < len(body):
-            return reduced
-    return None
+            image.update(notice)
+        removed += len(batch)
+    if size >= len(wire):
+        return wire, 0, total
+    return compact_json(payload), removed, total - removed
 
 
 def filter_body(raw, provider, model, effort=None, trace=None, *, routed=False, sampling=None):
@@ -169,6 +182,8 @@ def filter_body(raw, provider, model, effort=None, trace=None, *, routed=False, 
             clamp_effort(message.get("output_config"), "effort", effort)
     if provider in ("codex", "muse"):
         payload["store"] = False
+    if routed:
+        return compact_json(payload)
     return json.dumps(payload, allow_nan=False).encode()
 
 
@@ -276,6 +291,9 @@ def gateway(path: Path, inference, on_usage=None, trace=None, on_message=None):
             try:
                 route = self.path.split("?")[0]
                 upstream, dest, headers = inference.connect(route)
+                # Token counting and compaction do not start a new model reply.
+                # They must not consume the pending tool results.
+                generation = not route.endswith(("/compact", "/count_tokens"))
                 size = int(self.headers.get("Content-Length", "-1"))
                 if not 0 < size <= 48 << 20 or self.headers.get("Transfer-Encoding"):
                     raise ValueError("Invalid inference request size")
@@ -284,7 +302,7 @@ def gateway(path: Path, inference, on_usage=None, trace=None, on_message=None):
                     inference.provider,
                     inference.model,
                     inference.effort,
-                    trace,
+                    trace if generation else None,
                     routed=routed,
                     sampling=getattr(inference, "sampling", None)
                     if route in ("/v1/messages", "/v1/responses")
@@ -292,6 +310,10 @@ def gateway(path: Path, inference, on_usage=None, trace=None, on_message=None):
                 )
                 chats = dest.endswith("/v1/chat/completions")
                 wire, streams = chat.request(body) if chats else (body, None)
+                trim_images = routed and route in ("/v1/messages", "/v1/responses")
+                omitted = retained = 0
+                if trim_images and len(wire) > GATEWAY_REQUEST_BYTES:
+                    wire, omitted, retained = fit_image_history(wire, GATEWAY_REQUEST_BYTES)
             except (ValueError, LookupError, AttributeError, TypeError, RecursionError) as exc:
                 self.send_error(400, str(exc)[:140])
                 return
@@ -315,15 +337,12 @@ def gateway(path: Path, inference, on_usage=None, trace=None, on_message=None):
                     reply = upstream.getresponse()
                     # Only a rejected request can be retried. Never replay a streamed
                     # generation, a tool call or an ambiguous network failure.
-                    if not (
-                        routed
-                        and route in ("/v1/messages", "/v1/responses")
-                        and reply.status == 413
-                        and not retried
-                    ):
+                    if not (trim_images and reply.status == 413 and not retried):
                         break
-                    reduced = smaller_image_history(body)
-                    if reduced is None:
+                    # If the upstream cap is tighter than expected, remove one
+                    # more old batch. Never repeat an unchanged request.
+                    reduced, extra, left = fit_image_history(wire, len(wire) - 1)
+                    if not extra:
                         break
                     reply.close()
                     upstream.close()
@@ -331,8 +350,9 @@ def gateway(path: Path, inference, on_usage=None, trace=None, on_message=None):
                     if stop.is_set():
                         return
                     upstream, _, _ = inference.connect(route)
-                    body = reduced
-                    wire = chat.request(body)[0] if chats else body
+                    wire = reduced
+                    omitted += extra
+                    retained = left
                     retried = True
                 if reply.status >= 400 and (inference.provider == "antigravity" or routed):
                     # Keep provider diagnostics and credentials outside the player.
@@ -347,10 +367,8 @@ def gateway(path: Path, inference, on_usage=None, trace=None, on_message=None):
                         inference.provider,
                         inference.model,
                         "text/event-stream" in content_type,
-                        trace,
-                        on_message=on_message
-                        if not dest.endswith(("/compact", "/count_tokens"))
-                        else None,
+                        trace if generation else None,
+                        on_message=on_message if generation else None,
                     )
                 self.send_response(reply.status)
                 self.send_header("Content-Type", content_type)
@@ -375,6 +393,9 @@ def gateway(path: Path, inference, on_usage=None, trace=None, on_message=None):
                 upstream.close()
                 self.server.active = None
                 if usage and (counts := usage.finish()) and on_usage and not stop.is_set():
+                    if omitted:
+                        counts["image_history_omitted"] = omitted
+                        counts["image_history_retained"] = retained
                     if retried:
                         counts["image_history_retry"] = True
                     on_usage(counts)

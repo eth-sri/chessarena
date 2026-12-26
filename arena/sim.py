@@ -4,6 +4,7 @@ import io
 import math
 import os
 import time
+from contextlib import contextmanager
 
 import chess
 import mujoco as mj
@@ -533,6 +534,30 @@ class Arm:
         self.world.step(90)
 
 
+class PlayClock:
+    """Wall time without the arena's own delays. Turn starts and deadlines are on this clock."""
+
+    def __init__(self):
+        self.paused = 0.0
+        self.frozen = None
+
+    def now(self):
+        return time.monotonic() - self.paused if self.frozen is None else self.frozen
+
+    @contextmanager
+    def hold(self):
+        """Stop the clock while the simulator catches up with time already charged."""
+        self.frozen = self.now()
+        try:
+            yield
+        finally:
+            self.paused = time.monotonic() - self.frozen
+            self.frozen = None
+
+    def forgive(self, seconds):
+        self.paused += seconds
+
+
 class World:
     """One board with both arms. A static world has poses and cameras but no running engine."""
 
@@ -548,9 +573,11 @@ class World:
         self.substeps = setup.solver_steps
         self.data = mj.MjData(self.model)
         self.arms = {s: Arm(self, s, chains[s]) for s in SIDES}
-        self.deadline = math.inf
+        self.clock = PlayClock()
+        self.deadline = math.inf  # on the play clock
         # Pacing applies to the players' commands only.
         self.motion_origin = None
+        self.motion_slack = None
         self.disconnected = None
         self.renderers = {}
         self.daylight = (
@@ -584,10 +611,19 @@ class World:
             if state is not None:
                 self._restore(state)
                 return
-            self.step(200)
-            for name, p in self.snapshot().items():
-                if p.problem(chess.parse_square(name), setup.pitch, initial=True):
-                    raise RuntimeError(f"Unstable initial board at {name}: {p}")
+            # Most boards rest at once. A piece can keep turning in place a little longer.
+            for _ in range(5):
+                self.step(200)
+                unsettled = {
+                    name: p
+                    for name, p in self.snapshot().items()
+                    if p.problem(chess.parse_square(name), setup.pitch, initial=True)
+                }
+                if not unsettled:
+                    break
+            else:
+                name, p = next(iter(unsettled.items()))
+                raise RuntimeError(f"Unstable initial board at {name}: {p}")
         except BaseException:
             self.close()
             raise
@@ -606,7 +642,7 @@ class World:
         mj.mj_passive(m, d)
 
     def check_clock(self):
-        if time.monotonic() >= self.deadline:
+        if self.clock.now() >= self.deadline:
             raise ClockExpired
         if self.disconnected is not None and self.disconnected():
             raise ToolDisconnected
@@ -617,6 +653,9 @@ class World:
             # Every 10 ms check the deadline and refresh the gravity term of the
             # foreign engines and the servo protection, even in one long hold.
             count = min(n, 5)
+            if self.motion_origin is not None and self.motion_slack is None:
+                # Planning before the first step stays on the player's clock.
+                self.motion_slack = max(0.0, self.motion_delay())
             if self.overloads:
                 self.limit_jaws(count * self.tick_seconds)
             expected = self.data.time + count * self.tick_seconds
@@ -629,12 +668,19 @@ class World:
             n -= count
             if self.motion_origin is not None:
                 # A fast solver must not run the robot ahead of real time.
-                # A slow solver pays all the wall time it actually consumes.
-                due = min(self.deadline, self.motion_origin + self.data.time)
-                wait = due - time.monotonic()
+                delay = self.motion_delay()
+                wait = min(-delay, self.deadline - self.clock.now())
                 if wait > 0:
                     time.sleep(wait)
+                elif delay > self.motion_slack:
+                    # A slow solver is the arena's delay. The motion costs its simulated time.
+                    self.clock.forgive(delay - self.motion_slack)
+                self.motion_slack = min(self.motion_slack, max(0.0, delay))
         self.check_clock()
+
+    def motion_delay(self):
+        """How far the robot is behind its commanded motion on the play clock."""
+        return self.clock.now() - self.motion_origin - self.data.time
 
     def limit_jaws(self, seconds):
         """Update the servo protection for the next interval of at most 10 ms."""
@@ -824,7 +870,7 @@ class World:
             # Append the player's clock without occluding or rescaling any camera pixels.
             frame = Image.new("RGB", (image.width, image.height + 32), "#191b1f")
             frame.paste(image)
-            remaining = max(0, math.ceil(deadline - time.monotonic()))
+            remaining = max(0, math.ceil(deadline - self.clock.now()))
             h, rest = divmod(remaining, 3600)
             m, s = divmod(rest, 60)
             ImageDraw.Draw(frame).text(

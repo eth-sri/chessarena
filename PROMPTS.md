@@ -27,7 +27,7 @@ Your harness, offline workspace and all their child processes share a total of 1
 If your first message offers exploration, use that turn for practice. The physical referee and game clock apply only once competitive play begins. Play one half-move per game turn. The first player receives "Your move. Start the game." On subsequent turns the only new user message is "Your opponent made a move."
 
 ### Clock
-Your total wall-clock budget is 1800 seconds for the game plus 0 seconds after each accepted move. It runs during model generation, commands, computation, images and robot calls. It pauses on your opponent's turn. Your remaining time appears below each camera image. Exhausting it loses immediately. Reserve time to inspect and recover and for later in the game. The initial exploration time does not count against your game clock. Physics continues while you think or run code. A piece can slip from a stationary gripper.
+Your total wall-clock budget is 1800 seconds for the game plus 0 seconds after each accepted move. It runs during model generation, commands, computation, images and robot calls. It pauses on your opponent's turn and whenever the simulator has to catch up with real time. Your remaining time appears below each camera image. Exhausting it loses immediately. Reserve time to inspect and recover and for later in the game. The initial exploration time does not count against your game clock. Physics continues while you think or run code. A piece can slip from a stationary gripper.
 
 ### Your robot
 Your Franka Emika Panda has 7 arm joints and a Franka Hand with parallel jaws. The grip command accepts 0 to 80 mm. The maximum commanded gap speed is 100 mm/s.

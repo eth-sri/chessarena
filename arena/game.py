@@ -37,6 +37,8 @@ from .usage import save_usage
 PROMPTS = Path(__file__).resolve().parents[1] / "PROMPTS.md"
 START = "Your move. Start the game."
 WAKE = "Your opponent made a move."
+# Log a stopped clock when a command arrives with more idle time than this left to simulate.
+PAUSE_NOTICE_S = 1.0
 
 
 @dataclass(frozen=True)
@@ -109,7 +111,9 @@ class Turn:
         self.side = game.explorer or game.ref.side
         self.arm = self.world.arms[self.side]
         self.light_start = self.world.light_time
-        self.start = time.monotonic()
+        self.now = self.world.clock.now
+        self.start = self.now()
+        self.paused_before = self.world.clock.paused
         self.cursor = self.start
         self.idle_steps = 0
         budget = game.limits.exploration_seconds if self.exploring else game.banks[self.side]
@@ -120,26 +124,54 @@ class Turn:
         self.calls = 0
 
     def elapsed(self):
-        end = self.end if self.end is not None else time.monotonic()
+        end = self.end if self.end is not None else self.now()
         return min(end, self.deadline) - self.start
+
+    def paused(self):
+        """Arena delays so far in this turn. They are never on the player's clock."""
+        return self.world.clock.paused - self.paused_before
 
     @contextmanager
     def blocking(self, *, motion=False):
-        """The bank runs continuously. Don't simulate blocking work twice as idle time."""
-        wall = time.monotonic()
+        """Don't simulate blocking work twice as idle time."""
+        began = self.now()
         if motion:
-            self.world.motion_origin = wall - self.world.data.time
+            self.world.motion_slack = None
+            self.world.motion_origin = began - self.world.data.time
         try:
             yield
         finally:
             self.world.motion_origin = None
-            self.cursor += time.monotonic() - wall
+            self.cursor += self.now() - began
+
+    def catch_up(self):
+        """Simulate the wait before a command. A real-time host has almost none left to do here.
+
+        The player already paid for this time while it passed, so the clock
+        stands still however long the solver needs.
+        """
+        received = self.now()
+        # Log a stopped clock, but keep brief delays out of the log.
+        notice = received - self.cursor > PAUSE_NOTICE_S
+        if notice:
+            self.game.log("clock_pause", side=self.side, elapsed_s=round(self.elapsed(), 4))
+        try:
+            with self.world.clock.hold():
+                self.advance_idle(received)
+        finally:
+            if notice:
+                self.game.log(
+                    "clock_resume",
+                    side=self.side,
+                    elapsed_s=round(self.elapsed(), 4),
+                    paused_s=round(self.paused(), 4),
+                )
 
     def advance_idle(self, now=None, *, poll=False):
         """Integrate the time between commands, keeping fractional steps across calls."""
         if self.end is not None and now is None:
             return
-        now = time.monotonic() if now is None else now
+        now = self.now() if now is None else now
         dt = self.world.tick_seconds
         n = int((min(now, self.deadline) - self.cursor + 1e-9) / dt)
         if poll:
@@ -152,10 +184,16 @@ class Turn:
             self.idle_steps += count
             n -= count
 
+    def idle_times(self):
+        return dict(
+            idle_sim_s=self.idle_steps * self.world.tick_seconds,
+            paused_s=round(self.paused(), 4),
+        )
+
     def complete(self):
         """Host only. Stop the clock after the harness returns, before seat cleanup."""
         if self.end is None:
-            now = time.monotonic()
+            now = self.now()
             if now >= self.deadline:
                 raise ClockExpired
             # The player's response arrived on time. The final physics catch-up
@@ -177,18 +215,14 @@ class Turn:
 
     def observe(self, camera):
         if self.world.daylight:
-            self.world.set_light_time(self.light_start + (time.monotonic() - self.start))
+            self.world.set_light_time(self.light_start + (self.now() - self.start))
         return self.world.observe(self.side, camera, deadline=self.deadline, exploring=self.exploring)
 
     def call(self, name, args):
         if self.end is not None:
             return {"error": "Turn already committed"}
         self.world.check_clock()
-        # Catch up through arrival once, without feeding solver latency back
-        # into the next idle interval. The deadline never changes.
-        received = time.monotonic()
-        with self.blocking():
-            self.advance_idle(received)
+        self.catch_up()
         self.world.check_clock()
         if not isinstance(args, dict) or not isinstance(name, str):
             return {"error": "Invalid tool request"}
@@ -254,7 +288,13 @@ class Turn:
                 args = None
             self.game.log_controller_error(self, name, args, reason, exc)
         self.world.check_clock()
-        event = dict(side=self.side, tool=name, arguments=args, elapsed_s=round(self.elapsed(), 4))
+        event = dict(
+            side=self.side,
+            tool=name,
+            arguments=args,
+            elapsed_s=round(self.elapsed(), 4),
+            paused_s=round(self.paused(), 4),
+        )
         if isinstance(result, bytes):
             self.game.log("tool", **event, bytes=len(result))
             return {"image": base64.b64encode(result).decode("ascii")}
@@ -446,7 +486,7 @@ class Match:
             reason=reason,
             elapsed_s=elapsed,
             calls=turn.calls,
-            idle_sim_s=turn.idle_steps * turn.world.tick_seconds,
+            **turn.idle_times(),
             **({"error": lost} if lost else {}),
         )
         self.explorer = None
@@ -497,7 +537,7 @@ class Match:
                         calls=t.calls,
                         elapsed_s=elapsed,
                         clocks_s=self.banks,
-                        idle_sim_s=t.idle_steps * self.world.tick_seconds,
+                        **t.idle_times(),
                     )
                     self.park(side)
                     self.frame(f"{self.plies + 1:03}")
@@ -513,7 +553,7 @@ class Match:
                         calls=t.calls,
                         elapsed_s=elapsed,
                         clocks_s=self.banks,
-                        idle_sim_s=t.idle_steps * self.world.tick_seconds,
+                        **t.idle_times(),
                         error=str(exc)[:500],
                     )
                     self.park(side)
@@ -533,7 +573,7 @@ class Match:
                     side=side,
                     calls=t.calls,
                     elapsed_s=elapsed,
-                    idle_sim_s=t.idle_steps * self.world.tick_seconds,
+                    **t.idle_times(),
                     settle_s=settle_s,
                     unstable=sorted(unstable),
                     clocks_s=self.banks,

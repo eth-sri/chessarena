@@ -26,6 +26,10 @@ from .traces import ApiTurn
 
 ROOT = Path(__file__).resolve().parents[1]
 IMAGE = "localhost/chess-arena:1"
+TOOL_TIMEOUT_S = 24 * 3600
+# Claude Code drops its last output if nobody reads it for 30 seconds. A slow simulator
+# leaves little time to read, so take everything that is waiting at once.
+PIPE_BYTES = 1 << 20
 # Snap's Docker daemon disallows the OCI NoNewPrivileges transition before
 # exec. Install the identical Linux flag *inside* each trusted process before
 # it can run any untrusted CLI, then verify it. Never retry without the flag.
@@ -86,7 +90,8 @@ class Player:
 
 def invoke(turn, conn):
     # Bound the whole frame, including a client that continually drips bytes.
-    until = min(time.monotonic() + 0.4, getattr(turn, "deadline", float("inf")))
+    left = turn.deadline - turn.now() if hasattr(turn, "deadline") else 0.4
+    until = time.monotonic() + max(0, min(0.4, left))
     try:
         line = bytearray()
         while len(line) < 8193 and b"\n" not in line:
@@ -327,7 +332,7 @@ class Seat:
                     )
                 finally:
                     self.command("pause", self.name)
-            elif turn.end is None and time.monotonic() >= turn.deadline:
+            elif turn.end is None and turn.now() >= turn.deadline:
                 self.close()
             else:
                 self.command("pause", self.name)
@@ -359,7 +364,8 @@ class Seat:
         )
         if math.isfinite(turn.deadline):
             # Let the host terminate the turn before a CLI can retry a slow tool.
-            request["tool_timeout_s"] = max(1, math.ceil(turn.deadline - time.monotonic())) + 5
+            # The clock can stand still during a call, so no timeout follows from it.
+            request["tool_timeout_s"] = TOOL_TIMEOUT_S
         path = self.directory / "link" / "arm"
         trace = None
         if self.inference:
@@ -443,21 +449,30 @@ class Seat:
             env = subscription.environment()
             if self.player.provider == "claude":
                 env["MCP_TOOL_TIMEOUT"] = str(1000 * request["tool_timeout_s"])
+                # Otherwise a call ends after 30 silent minutes. Zero turns this off.
+                env["CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT"] = "0"
             options = {"env": env, "cwd": self.work, "start_new_session": True}
         proc = subprocess.Popen(
             cmd,
             stdin=subprocess.DEVNULL if events else subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
+            pipesize=PIPE_BYTES,
             **options,
         )
         output = bytearray()
         error = bytearray()
         pending_tool = None
+        interrupt_cli = not events and turn.exploring and self.player.provider == "claude"
         try:
             if not events:
-                proc.stdin.write(json.dumps(request).encode())
-                proc.stdin.close()
+                proc.stdin.write(json.dumps(request).encode() + b"\n")
+                if interrupt_cli:
+                    # The container entrypoint can interrupt its own Claude child.
+                    # Signalling the host's exec process would only stop the relay.
+                    proc.stdin.flush()
+                else:
+                    proc.stdin.close()
             with selectors.DefaultSelector() as selector:
                 selector.register(arm, selectors.EVENT_READ)
                 selector.register(proc.stdout, selectors.EVENT_READ, output)
@@ -468,8 +483,8 @@ class Seat:
                     delay = 0.04
                     if hasattr(turn, "advance_idle"):
                         turn.advance_idle(poll=True)
-                        delay = max(0, min(delay, turn.cursor + 0.04 - time.monotonic()))
-                    delay = min(delay, max(0, turn.deadline - time.monotonic()))
+                        delay = max(0, min(delay, turn.cursor + 0.04 - turn.now()))
+                    delay = min(delay, max(0, turn.deadline - turn.now()))
                     for key, _ in selector.select(delay):
                         if key.fileobj is arm:
                             # On timeout, keep the request open until the harness exits.
@@ -479,7 +494,7 @@ class Seat:
                             pending_tool.close()
                             pending_tool = None
                             continue
-                        chunk = os.read(key.fd, 8192)
+                        chunk = os.read(key.fd, PIPE_BYTES)
                         if not chunk:
                             selector.unregister(key.fileobj)
                         else:
@@ -513,11 +528,15 @@ class Seat:
                     # generation while the container is being stopped.
                     (self.directory / "link/inference").unlink(missing_ok=True)
                 arm.close()
-                if events and proc.poll() is None:
+                if (events or interrupt_cli) and proc.poll() is None:
                     try:
-                        os.killpg(proc.pid, signal.SIGINT)
+                        if interrupt_cli:
+                            proc.stdin.write(b"\x03")
+                            proc.stdin.close()
+                        else:
+                            os.killpg(proc.pid, signal.SIGINT)
                         proc.wait(timeout=1)
-                    except (ProcessLookupError, subprocess.TimeoutExpired):
+                    except (BrokenPipeError, ProcessLookupError, subprocess.TimeoutExpired):
                         pass
                 if events and events.session:
                     self.remember(turn, events.session)
@@ -538,6 +557,8 @@ class Seat:
             proc.wait()
             if pending_tool is not None:
                 pending_tool.close()
+            if proc.stdin:
+                proc.stdin.close()
             proc.stdout.close()
             proc.stderr.close()
 

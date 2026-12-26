@@ -62,7 +62,7 @@ A player is a model in a coding harness, described by a profile in [`models/`](m
 
 **API keys.** Copy [`.env.example`](.env.example) to `.env` and add your keys, or set them in the environment. To use a key instead of a subscription, write `auth: api` in the profile. Provider charges apply, including for practice.
 
-**Gateway.** Profiles with `endpoint: gateway` go through a [Bifrost](https://docs.getbifrost.ai/) server. Set `ARENA_GATEWAY_URL` to its base URL and `ARENA_GATEWAY_KEY` to its key. The model IDs include the gateway's provider prefix, such as `openrouter/`. Claude Code speaks Anthropic Messages, but Bifrost's Messages route dropped the past reasoning of DeepSeek and Kimi in our tests. [`arena/chat.py`](arena/chat.py) translates to its chat completions route, which keeps it.
+**Gateway.** Profiles with `endpoint: gateway` go through a [Bifrost](https://docs.getbifrost.ai/) server. Set `ARENA_GATEWAY_URL` to its base URL and `ARENA_GATEWAY_KEY` to its key. The model IDs include the gateway's provider prefix, such as `openrouter/`. Claude Code speaks Anthropic Messages, but Bifrost's Messages route dropped the past reasoning of DeepSeek and Kimi in our tests. [`arena/chat.py`](arena/chat.py) translates to its chat completions route, which keeps it. If a request would exceed 32 MB, the arena leaves out the oldest camera images first.
 
 **Muse Code.** Install it into this folder without logging in.
 
@@ -100,7 +100,7 @@ By default all profiles in `models/*.yaml` take part, one game at a time. A game
 | --- | --- |
 | `--models A.yaml B.yaml …` | Choose the players |
 | `--challenger C.yaml` | Only play this model against every other one. Repeat for several. |
-| `--max-parallel 6` | Play up to six games at once. Simulation and rendering use the active player's time, so leave enough CPU cores free. |
+| `--max-parallel 6` | Play up to six games at once. Rendering uses the active player's time, so leave enough CPU cores free. |
 | `--max-claude 2`, `--max-isaac 2` | Limit the parallel games that use a Claude subscription or Isaac Sim. They share one quota and one GPU. |
 | `--simulators mujoco physx` | Choose the physics engines. The default is every installed one. |
 | `--seconds`, `--exploration-seconds` | Change the time for the game (5400) and for practice (900) |
@@ -149,7 +149,7 @@ Costs are estimates at standard API prices, also for subscriptions.
 ## How a game works
 
 1. **Practice.** White, then Black, tries out the robot on a fresh board. The conversation and files carry over to the game. The board is reset.
-2. **Turns.** The first message is "Your move. Start the game." Every later turn starts with "Your opponent made a move." The clock runs while the model thinks, codes, looks and moves the arm, until it returns a final response. Gravity and the motors stay active during that time. Players can fix their mistakes until they end the turn.
+2. **Turns.** The first message is "Your move. Start the game." Every later turn starts with "Your opponent made a move." The clock runs while the model thinks, codes, looks and moves the arm, until it returns a final response. It stands still while the simulator catches up with time the player has already spent, and a slow simulator does not make a robot motion cost more time. Gravity and the motors stay active during that time. Players can fix their mistakes until they end the turn.
 3. **Referee.** Both clocks stop while the pieces come to rest. The [referee](arena/rules.py) then compares the table with the legal moves of the previous position. Every piece must stand on its square, upright within 10°, still and released. Its base may cross the edge of the square by up to 2 mm or 10% of its diameter, whichever is smaller. Captured pieces must lie outside the board. Castling moves both pieces, and a promoted pawn is exchanged for the chosen piece.
 4. **Result.** An illegal, unfinished or unstable position loses, and so does running out of time. Checkmate wins. Stalemate, insufficient material, fivefold repetition and the 75-move rule draw.
 
