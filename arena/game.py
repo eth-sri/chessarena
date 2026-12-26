@@ -20,6 +20,7 @@ import mujoco
 
 from . import judge
 from .config import Setup
+from .idle import IdlePhysics
 from .robot_info import robot_instructions
 from .rules import MAX_OVERHANG_DIAMETER_FRACTION, MAX_OVERHANG_MM, SIDES, Referee, Result
 from .sim import (
@@ -114,8 +115,9 @@ class Turn:
         self.now = self.world.clock.now
         self.start = self.now()
         self.paused_before = self.world.clock.paused
-        self.cursor = self.start
+        self.blocked_s = 0.0
         self.idle_steps = 0
+        self.idle = IdlePhysics(self.world)
         budget = game.limits.exploration_seconds if self.exploring else game.banks[self.side]
         self.deadline = self.start + budget
         self.world.deadline = self.deadline
@@ -131,18 +133,25 @@ class Turn:
         """Arena delays so far in this turn. They are never on the player's clock."""
         return self.world.clock.paused - self.paused_before
 
+    @property
+    def cursor(self):
+        # Derive this from integer ticks. Adding small intervals to an absolute
+        # monotonic time can lose a tick depending on the solver batch size.
+        return self.start + self.blocked_s + self.idle_steps * self.world.tick_seconds
+
     @contextmanager
     def blocking(self, *, motion=False):
         """Don't simulate blocking work twice as idle time."""
         began = self.now()
         if motion:
+            self.idle.wake()
             self.world.motion_slack = None
             self.world.motion_origin = began - self.world.data.time
         try:
             yield
         finally:
             self.world.motion_origin = None
-            self.cursor += self.now() - began
+            self.blocked_s += self.now() - began
 
     def catch_up(self):
         """Simulate the wait before a command. A real-time host has almost none left to do here.
@@ -178,15 +187,15 @@ class Turn:
             # Give the socket and both harness pipes a chance to run every 50 ms.
             n = min(n, 25)
         while n > 0:
-            count = min(n, 25)
-            self.world.step(count)
-            self.cursor += count * dt
+            count = self.idle.advance(n)
             self.idle_steps += count
             n -= count
 
     def idle_times(self):
+        dt = self.world.tick_seconds
         return dict(
-            idle_sim_s=self.idle_steps * self.world.tick_seconds,
+            idle_sim_s=self.idle_steps * dt,
+            idle_sleep_s=self.idle.sleep_steps * dt,
             paused_s=round(self.paused(), 4),
         )
 

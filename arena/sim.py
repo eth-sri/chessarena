@@ -738,19 +738,23 @@ class World:
         if after != before or not all(a.is_parked() for a in self.arms.values()):
             raise RuntimeError("Neutral handoff changed a piece or left an arm out of position")
 
+    def touched(self):
+        """Piece body IDs in contact with either arm at the last physics sample."""
+        if self.backend is not None:
+            return self.backend.touched()
+        touched = set()
+        for contact in self.data.contact:
+            a, b = self.model.geom_bodyid[contact.geom]
+            if a in self.ids and b != 0 and b not in self.ids:
+                touched.add(a)
+            if b in self.ids and a != 0 and a not in self.ids:
+                touched.add(b)
+        return touched
+
     def snapshot(self):
         m, d = self.model, self.data
         mj.mj_forward(m, d)
-        if self.backend is not None:
-            touched = self.backend.touched()
-        else:
-            touched = set()
-            for contact in d.contact:
-                a, b = m.geom_bodyid[contact.geom]
-                if a in self.ids and b != 0 and b not in self.ids:
-                    touched.add(a)
-                if b in self.ids and a != 0 and a not in self.ids:
-                    touched.add(b)
+        touched = self.touched()
         poses = {}
         for bid, name in self.ids.items():
             x, y, z = d.xpos[bid]
