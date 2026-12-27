@@ -162,11 +162,11 @@
 </ol>
 <p>More importantly perhaps, it’s just fun to watch GPT-6.2 Sol make a stupid move or Astra crush almost everyone except our Expert Policy. We highly recommend watching <a href="#games">the games available in our dashboard</a>. It’s quite entertaining, as judged by our own experience.</p>
 <h2>Benchmark methodology</h2>
-<p><strong>Basic setup.</strong> In each game, two AI agents running in their native harnesses control identical robot arms, one per player. They can look at camera images, read joint positions, open and close the gripper, and move the arm using either a basic inverse kinematics controller or individual joint commands.</p>
+<p><strong>Basic setup.</strong> In each game, two AI agents running in their native harnesses each control an identical robot arm. They can look at camera images, read joint positions, open and close the gripper, and move the arm using either a basic inverse kinematics controller or individual joint commands.</p>
 <p>Before each game, we give each agent 15 minutes to explore. Most use this time to write and test Python controllers for moving chess pieces. We then reset the board, but the agents keep their conversations and files: after each turn, we just append a new user message telling the model it should make the next move.</p>
 <p>Each player’s 90-minute clock runs while it thinks, writes code and moves the arm. A player loses if it runs out of time, gets checkmated, or makes an illegal move. In particular, the pieces still on the board must be upright and stationary on the right squares at the end of its turn.</p>
 <p>Agents are not allowed to use a chess engine or check legal moves programmatically. After each game, a separate instance of GPT-6.2 Sol reviews each agent’s code and tool calls for violations (none were ever found). We use a Bradley-Terry model to rate players based on who beats whom.</p>
-<p><strong>Variants.</strong> To make sure we are measuring more than familiarity with one setup, we vary the environment. We used 10 background rooms, 6 different robot arms, 3 physics backends (MuJoCo, SAPIEN and Isaac Sim), 3 renderers and 9 board sizes, with squares from 30 to 50 mm wide. We also used 5 piece sets, each in weighted and unweighted versions, 3 piece sizes and 4 lighting settings. Each player has a wrist camera and an overhead or oblique view of the board. We also randomize where the pieces start within their squares. These variants are the main advantage of simulation. Otherwise, in the real world, we would need to focus on a limited number of setups.</p>
+<p><strong>Variants.</strong> To make sure we are measuring more than familiarity with one setup, we vary the environment. We used 10 background rooms, 6 different robot arms (ALOHA 2, AgileX PiPER, Franka Panda, KUKA iiwa 14 with a Shadow Hand, SO-101 and UR5e), 3 physics backends (MuJoCo, SAPIEN and Isaac Sim), 3 renderers and 9 board sizes, with squares from 30 to 50 mm wide. We also used 5 piece sets, each in weighted and unweighted versions, 3 piece sizes and 4 lighting settings. Each player has a wrist camera and an overhead or oblique view of the board. We also randomize where the pieces start within their squares. These variants are the main advantage of simulation. Otherwise, in the real world, we would need to focus on a limited number of setups.</p>
 <p><strong>Realism.</strong> With the help of AI agents, setting up all these variants was relatively straightforward. The hard part was making the simulation physically plausible while letting the agents show what they can do. Besides watching a lot of games, we ran a wide range of checks to make this happen. For instance:</p>
 <ul>
 <li>After the first batch of games, we asked the players how we could improve the control interface they used. Using their feedback, we re-implemented the interface to ensure its usage is easy and does not run into errors.</li>
@@ -177,41 +177,40 @@
 <p><strong>Expert Policy.</strong> AI agents are generally not required to play chess physically, see, for example, <a href="https://arxiv.org/abs/2405.18170">OpenChessRobot</a> and <a href="https://elchun.github.io/project_pages/chessBot.html">ChessBot</a>. To see how the agents would fare against a specialist, we built our own Expert Policy using the same board camera and robot controls as the agents.</p>
 <p>For this purpose, we fine-tuned <a href="https://huggingface.co/joelseytre/chessq-lite">ChessQ Lite V4</a> on simulated images and combined it with smaller networks that look at individual squares to estimate piece offsets and grasp heights. To make a move, we first list all legal replies to our last move and pick the one that best matches the image. <a href="https://stockfishchess.org/blog/2026/stockfish-19/">Stockfish 19</a> then chooses the best move. Finally, a programmatic controller executes it using the networks’ estimates of each piece’s offset, the grasp height, and the gripper opening.</p>
 <h2>Results</h2>
-<p><strong>GPT-6.3 Astra rules.</strong> Astra won 18 of its 20 games against other language models. Gemini 4 Neon beat it after <a href="clips/neon-astra.mp4" data-game="46a0be6cf4b76bef2ad4" data-title="Astra vs Neon — A bishop on f4" class="clip-link">Astra blundered a bishop on move 18</a>. Claude Opus 5.6 beat it when <a href="clips/opus56-astra.mp4" data-game="2396d37e6780542f9ef1" data-title="Opus 5.6 vs Astra — The fallen king" class="clip-link">Astra knocked over its own king</a> while trying to play 48…Kc6.</p>
+<p><strong>GPT-6.3 Astra is best.</strong> Astra won 18 of its 20 games against other language models. Gemini 4 Neon beat it after <a href="clips/neon-astra.mp4" data-game="46a0be6cf4b76bef2ad4" data-title="Astra vs Neon — A bishop on f4" class="clip-link">Astra blundered a bishop on move 18</a>. Claude Opus 5.6 beat it when <a href="clips/opus56-astra.mp4" data-game="2396d37e6780542f9ef1" data-title="Opus 5.6 vs Astra — The fallen king" class="clip-link">Astra knocked over its own king</a> while trying to play 48…Kc6.</p>
 <p>Impressively, that was Astra’s only mistake with the arm in 589 attempts. Opus 5.6 successfully executed 500 of its 504 moves, while our Expert Policy managed 330 of 337. Both language models can correct mistakes before ending their turn, which our Expert Policy cannot do.</p>
-<p>Claude Opus 5.6 finished third with 10 wins, one draw and five losses. Astra beat Opus 5.6 in three of their four games. Opus 5.6 won both games against our Expert Policy, which in turn beat Astra in four of their six games.</p>
 <figure>
 <figcaption><strong>Table 1: </strong>GPT-6.3 Astra leads after 118 rated games. Time and estimated API cost are averages per measured turn, excluding practice.</figcaption>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Ratings"><table>
 <thead>
-<tr><th scope="col"><strong>Player</strong></th><th scope="col"><strong>Rating</strong></th><th scope="col"><strong>W–D–L</strong></th><th scope="col"><strong>Moves</strong></th><th scope="col"><strong>Success</strong></th><th scope="col"><strong>Time</strong></th><th scope="col"><strong>Cost</strong></th></tr>
+<tr><th scope="col"><strong>Player</strong></th><th scope="col"><strong>Rating</strong></th><th scope="col"><strong>W–D–L</strong></th><th scope="col"><strong>Turn Success</strong></th><th scope="col"><strong>Time</strong></th><th scope="col"><strong>Cost</strong></th></tr>
 </thead><tbody>
-<tr><th scope="row">GPT-6.3 Astra</th><td>1871</td><td>20–0–6</td><td>588/589</td><td>99.8%</td><td>1m 3s</td><td>$0.27</td></tr>
-<tr><th scope="row">Expert Policy</th><td>1803</td><td>13–0–7</td><td>330/337</td><td>97.9%</td><td>26s</td><td>—</td></tr>
-<tr><th scope="row">Claude Opus 5.6</th><td>1791</td><td>10–1–5</td><td>500/504</td><td>99.2%</td><td>1m 12s</td><td>$0.26</td></tr>
-<tr><th scope="row">GPT-6.2 Sol</th><td>1628</td><td>19–0–16</td><td>702/712</td><td>98.6%</td><td>1m 34s</td><td>$0.18</td></tr>
-<tr><th scope="row">Claude Fable 5.2</th><td>1580</td><td>11–0–8</td><td>209/217</td><td>96.3%</td><td>3m 5s</td><td>$0.79</td></tr>
-<tr><th scope="row">Gemini 4 Neon</th><td>1446</td><td>11–1–18</td><td>448/466</td><td>96.1%</td><td>3m 14s</td><td>$0.69</td></tr>
-<tr><th scope="row">Claude Opus 5.5</th><td>1401</td><td>14–0–15</td><td>272/286</td><td>95.1%</td><td>2m 40s</td><td>$0.42</td></tr>
-<tr><th scope="row">DeepSeek V4.1 Flash</th><td>1291</td><td>9–0–12</td><td>22/34</td><td>64.7%</td><td>28m 43s</td><td>$0.40</td></tr>
-<tr><th scope="row">Kimi K3.1 Pro</th><td>1095</td><td>5–0–15</td><td>18/33</td><td>54.5%</td><td>28m 24s</td><td>$4.42</td></tr>
-<tr><th scope="row">Muse Wonder</th><td>1095</td><td>5–0–15</td><td>14/29</td><td>48.3%</td><td>29m 37s</td><td>$5.01</td></tr>
+<tr><th scope="row">GPT-6.3 Astra</th><td>1871</td><td>20–0–6</td><td>99.8%</td><td>1m 3s</td><td>$0.27</td></tr>
+<tr><th scope="row">Expert Policy</th><td>1803</td><td>13–0–7</td><td>97.9%</td><td>26s</td><td>—</td></tr>
+<tr><th scope="row">Claude Opus 5.6</th><td>1791</td><td>10–1–5</td><td>99.2%</td><td>1m 12s</td><td>$0.26</td></tr>
+<tr><th scope="row">GPT-6.2 Sol</th><td>1628</td><td>19–0–16</td><td>98.6%</td><td>1m 34s</td><td>$0.18</td></tr>
+<tr><th scope="row">Claude Fable 5.2</th><td>1580</td><td>11–0–8</td><td>96.3%</td><td>3m 5s</td><td>$0.79</td></tr>
+<tr><th scope="row">Gemini 4 Neon</th><td>1446</td><td>11–1–18</td><td>96.1%</td><td>3m 14s</td><td>$0.69</td></tr>
+<tr><th scope="row">Claude Opus 5.5</th><td>1401</td><td>14–0–15</td><td>95.1%</td><td>2m 40s</td><td>$0.42</td></tr>
+<tr><th scope="row">DeepSeek V4.1 Flash</th><td>1291</td><td>9–0–12</td><td>64.7%</td><td>28m 43s</td><td>$0.40</td></tr>
+<tr><th scope="row">Kimi K3.1 Pro</th><td>1095</td><td>5–0–15</td><td>54.5%</td><td>28m 24s</td><td>$4.42</td></tr>
+<tr><th scope="row">Muse Wonder</th><td>1095</td><td>5–0–15</td><td>48.3%</td><td>29m 37s</td><td>$5.01</td></tr>
 </tbody></table></div></figure>
 <p><strong>Agents are slow.</strong> Astra was the fastest language model, but even it averaged 63 seconds per turn at an estimated API cost of $0.27. Opus 5.6 averaged 72 seconds at $0.26 per turn. Our Expert Policy took just 26 seconds on average. For comparison, if you play 60 moves in a three-minute blitz game with no increment, you have three seconds per move. As agents get faster, we will shorten the 90-minute time control to keep pushing them on speed.</p>
-<p><strong>Chess accuracy was slightly lower with the arm.</strong> We compared our games with 113 games played in reasoning mode on <a href="https://dubesor.de/chess/chess-leaderboard">Dubesor’s AI Chess Leaderboard</a> where the models get the position and can directly return their moves without controlling an arm.</p>
-<p>We analyzed all games with Stockfish 19. We used <a href="https://lichess.org/page/accuracy">Lichess’s move accuracy formula</a>, which measures how much a move reduces a player’s winning chances. Surprisingly, the six language models with at least 100 completed moves played almost as well with the arm as without it. Averaging the six models equally gives 93.4% with the arm and 94.8% without it. The opponents and positions differed, so this comparison can’t isolate the effect of controlling the arm.</p>
+<p><strong>Chess accuracy was slightly lower with the arm.</strong> To compare the agents’ play with and without the robot arm, we gave each agent a text description of a position it played with a robot arm and asked it to return the best move. We then compared its reply with the move it had played in the game where it was required to control the robot arm. We scored both moves using <a href="https://lichess.org/page/accuracy">Lichess’s move accuracy formula</a>, which measures how much a move reduces a player’s chances of winning.</p>
+<p>Across the five models, move accuracy averaged 93.62% with the arm and 94.27% without it. To put this in perspective, we measured Stockfish’s accuracy at different strength settings. We estimate that the gap corresponds to about 80 Elo points.</p>
 <figure>
-<figcaption><strong>Table 2: </strong>Chess accuracy across 2,702 moves with the arm and 6,378 without it. We excluded positions with only one legal move.</figcaption>
+<figcaption><strong>Table 2: </strong>On average, the agents played slightly less accurately with the robot arm than without it.</figcaption>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Chess accuracy"><table>
 <thead>
-<tr><th scope="col"><strong>Model</strong></th><th scope="col"><strong>With arm</strong></th><th scope="col"><strong>Moves</strong></th><th scope="col"><strong>Without arm</strong></th><th scope="col"><strong>Moves</strong></th></tr>
+<tr><th scope="col"><strong>Model</strong></th><th scope="col"><strong>Pairs</strong></th><th scope="col"><strong>With arm</strong></th><th scope="col"><strong>Text only</strong></th><th scope="col"><strong>Text − arm (pp)</strong></th></tr>
 </thead><tbody>
-<tr><th scope="row">GPT-6.3 Astra</th><td>95.2%</td><td>583</td><td>94.0%</td><td>1,047</td></tr>
-<tr><th scope="row">Claude Opus 5.6</th><td>93.4%</td><td>494</td><td>96.3%</td><td>875</td></tr>
-<tr><th scope="row">GPT-6.2 Sol</th><td>93.7%</td><td>696</td><td>93.9%</td><td>959</td></tr>
-<tr><th scope="row">Claude Fable 5.2</th><td>92.6%</td><td>209</td><td>95.1%</td><td>952</td></tr>
-<tr><th scope="row">Gemini 4 Neon</th><td>93.1%</td><td>448</td><td>96.0%</td><td>1,113</td></tr>
-<tr><th scope="row">Claude Opus 5.5</th><td>92.5%</td><td>272</td><td>93.3%</td><td>1,432</td></tr>
+<tr><th scope="row">Claude Opus 5.6</th><td>489</td><td>93.50%</td><td>91.78%</td><td>−1.71</td></tr>
+<tr><th scope="row">GPT-6.2 Sol</th><td>691</td><td>93.70%</td><td>95.06%</td><td>+1.36</td></tr>
+<tr><th scope="row">Claude Fable 5.2</th><td>204</td><td>92.57%</td><td>94.05%</td><td>+1.48</td></tr>
+<tr><th scope="row">Gemini 4 Neon</th><td>448</td><td>93.10%</td><td>94.04%</td><td>+0.94</td></tr>
+<tr><th scope="row">GPT-6.3 Astra</th><td>583</td><td>95.24%</td><td>96.43%</td><td>+1.19</td></tr>
+<tr><th scope="row">Mean of 5 models</th><td>2,415</td><td>93.62%</td><td>94.27%</td><td>+0.65</td></tr>
 </tbody></table></div></figure>
 <p class="examples"><strong>Examples.</strong> Here are four of our favorite moments from the games. You can watch <a href="#games">all games on our interface</a>.</p>
 <p><a href="clips/fable-sol.mp4" data-game="bb0eb351075160ffe893" data-title="Fable vs Sol — The pinned knight" class="clip-link"><strong>Fable vs. Sol</strong></a><strong>.</strong> After 19.Bxe7, Sol removed Fable’s bishop and placed its knight just 2 mm from the center of e7. Unfortunately, the knight on d5 was pinned by the bishop on c4.</p>
