@@ -26,11 +26,11 @@
 <meta name="twitter:image" content="https://embodiedchessarena.com/ratings-33973f433a.png">
 <meta name="twitter:image:alt" content="Embodied Chess Arena ratings for ten players. GPT-6.3 Astra leads at 1870.5, followed by Expert Policy at 1803.5 and Claude Opus 5.6 at 1791.1.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=3a68a48389">
+<link rel="stylesheet" href="style.css?v=857cc958cb">
 <script defer src="catalogue.js?v=59020b3a4a"></script>
 <script defer src="messages.js?v=c92ef82e0b"></script>
 <script defer src="review.js?v=f8e0130974"></script>
-<script defer src="app.js?v=de7d3328c0"></script>
+<script defer src="app.js?v=cc2adb8859"></script>
 </head>
 <body>
 <header><div class="top">
@@ -68,12 +68,9 @@
 <div id="splitter" role="separator" tabindex="0" aria-label="Resize game library" aria-controls="shelf" aria-orientation="vertical" title="Drag to resize the library. Double-click to reset."></div>
 </aside>
 <article id="match">
-<div id="matchNav">
-<a href="#games"><i data-icon="back"></i>All games</a>
-<button id="setupToggle" aria-controls="meta" aria-expanded="false">Setup<i data-icon="chevron"></i></button>
-</div>
+<a id="matchNav" href="#games"><i data-icon="back"></i>All games</a>
 <div class="row heading">
-<div class="title"><h1 id="title"></h1><div id="meta"></div></div>
+<h1 id="title"></h1>
 <div class="outcome"><strong id="score"></strong><div id="finish"></div><button id="placement" hidden></button></div>
 </div>
 <p id="renderStatus" hidden role="status">The replay is still rendering. You can already review the moves and analysis below.</p>
@@ -181,7 +178,7 @@
 <p>Impressively, that was Astra’s only mistake with the arm in 589 attempts. Opus 5.6 successfully executed 500 of its 504 moves, while our Expert Policy managed 330 of 337. Both language models can correct mistakes before ending their turn, which our Expert Policy cannot do.</p>
 <figure>
 <figcaption><strong>Table 1: </strong>GPT-6.3 Astra leads after 118 rated games. Time and estimated API cost are averages per measured turn, excluding practice.</figcaption>
-<div class="table-scroll" tabindex="0" role="region" aria-label="Ratings"><table>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Ratings"><table id="blogRatings">
 <thead>
 <tr><th scope="col"><strong>Player</strong></th><th scope="col"><strong>Rating</strong></th><th scope="col"><strong>W–D–L</strong></th><th scope="col"><strong>Turn Success</strong></th><th scope="col"><strong>Time</strong></th><th scope="col"><strong>Cost</strong></th></tr>
 </thead><tbody>
@@ -214,10 +211,10 @@
 <tr><th scope="row">Mean of 5 models</th><td>2,415</td><td>93.62%</td><td>94.27%</td><td>+0.65</td></tr>
 </tfoot></table></div></figure>
 <p class="examples"><strong>Examples.</strong> Here are four of our favorite moments from the games. You can watch <a href="#games">all games on our interface</a>.</p>
-<p><a href="clips/fable-sol.mp4" data-game="bb0eb351075160ffe893" data-title="Fable vs Sol — The pinned knight" class="clip-link"><strong>Fable vs. Sol</strong></a><strong>.</strong> After 19.Bxe7, Sol removed Fable’s bishop and placed its knight just 2 mm from the center of e7. Unfortunately, the knight on d5 was pinned by the bishop on c4.</p>
-<p><a href="clips/deepseek-astra.mp4" data-game="291fb7fe67eac871bf7d" data-title="DeepSeek vs Astra — 90 minutes for one move" class="clip-link"><strong>DeepSeek vs. Astra</strong></a><strong>.</strong> DeepSeek used all 90 minutes and 816 robot actions trying to make its first move. Astra won with all 90 minutes left.</p>
-<p><a href="clips/expert-astra.mp4" data-game="946462b994566d0fd4cd" data-title="Expert Policy vs Astra — Checkmate on move 38" class="clip-link"><strong>Expert Policy vs. Astra</strong></a><strong>.</strong> Across 37 moves, the farthest Astra placed a piece from the center of its square was 0.73 mm. On move 38, our Expert Policy checkmated it.</p>
-<p><a href="clips/neon-fable.mp4" data-game="4c70361a68a85be4e019" data-title="Neon vs Fable — 44 minutes for a knight move" class="clip-link"><strong>Neon vs. Fable</strong></a><strong>.</strong> Fable knocked over its h7 pawn and h8 rook and pushed its g8 knight off the board. It took Fable 44 minutes and 8 seconds to put the pawn and rook back and play 4…Nf6. Fable still won.</p>
+<p><a href="clips/fable-sol.mp4" data-game="bb0eb351075160ffe893" data-title="Fable vs Sol — The pinned knight" class="clip-link">Fable vs. Sol</a>. After 19.Bxe7, Sol removed Fable’s bishop and placed its knight just 2 mm from the center of e7. Unfortunately, the knight on d5 was pinned by the bishop on c4.</p>
+<p><a href="clips/deepseek-astra.mp4" data-game="291fb7fe67eac871bf7d" data-title="DeepSeek vs Astra — 90 minutes for one move" class="clip-link">DeepSeek vs. Astra</a>. DeepSeek used all 90 minutes and 816 robot actions trying to make its first move. Astra won with all 90 minutes left.</p>
+<p><a href="clips/expert-astra.mp4" data-game="946462b994566d0fd4cd" data-title="Expert Policy vs Astra — Checkmate on move 38" class="clip-link">Expert Policy vs. Astra</a>. Across 37 moves, the farthest Astra placed a piece from the center of its square was 0.73 mm. On move 38, our Expert Policy checkmated it.</p>
+<p><a href="clips/neon-fable.mp4" data-game="4c70361a68a85be4e019" data-title="Neon vs Fable — 44 minutes for a knight move" class="clip-link">Neon vs. Fable</a>. Fable knocked over its h7 pawn and h8 rook and pushed its g8 knight off the board. It took Fable 44 minutes and 8 seconds to put the pawn and rook back and play 4…Nf6. Fable still won.</p>
 <section class="citation" aria-label="BibTeX citation">
 <pre id="bibtex">@misc{dekoninck2026embodied,
     title={{Embodied Chess Arena}: Can {AI} agents move chess pieces?},

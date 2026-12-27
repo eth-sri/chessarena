@@ -96,7 +96,6 @@ i {
 nav,
 nav a,
 .btns,
-#meta,
 .search,
 #views {
   display: flex;
@@ -187,7 +186,7 @@ nav a.active::after {
 .ratingToggle {
   display: none;
 }
-:is(.ratingToggle, #setupToggle)[aria-expanded="true"] i {
+.ratingToggle[aria-expanded="true"] i {
   transform: rotate(180deg);
 }
 #shelf {
@@ -405,40 +404,12 @@ select {
 .heading {
   margin-bottom: 22px;
 }
-.title {
-  min-width: 0;
-}
-.title h1 {
-  overflow-wrap: anywhere;
-}
 .tag {
   font-size: 12px;
   border-radius: 6px;
   border: 1px solid var(--line);
   padding: 3px 8px;
   color: var(--sub);
-}
-#meta {
-  --meta-icon: 16px;
-  gap: 9px 17px;
-  color: var(--dim);
-  margin-top: 10px;
-  flex-wrap: wrap;
-  font-size: 13px;
-}
-#meta span {
-  white-space: nowrap;
-}
-#meta i {
-  display: inline-block;
-  margin-right: 6px;
-  vertical-align: middle;
-  /* Center on the capitals and numerals, independent of line spacing. */
-  vertical-align: calc((1cap - var(--meta-icon)) / 2);
-}
-#meta svg {
-  width: var(--meta-icon);
-  height: var(--meta-icon);
 }
 .outcome {
   flex-shrink: 0;
@@ -871,10 +842,6 @@ td:nth-child(1) {
   .game .player {
     font-size: 13px;
   }
-  #meta {
-    font-size: 12px;
-    gap: 9px;
-  }
   .brand {
     font-size: 18px;
   }
@@ -894,38 +861,17 @@ td:nth-child(1) {
   .layout:not(.browsing) #shelf {
     display: none;
   }
-  #matchNav,
-  #matchNav a,
-  #matchNav button {
-    display: flex;
-    align-items: center;
-  }
   #matchNav {
-    justify-content: space-between;
+    display: inline-flex;
+    align-items: center;
     margin: 4px 0 8px;
-    color: var(--sub);
     font-size: 14px;
-  }
-  #matchNav a, #matchNav button {
     gap: 6px;
     min-height: 42px;
-  }
-  #match:has(#setupToggle[aria-expanded="false"]) #meta {
-    display: none;
   }
   #match .heading {
     align-items: start;
     flex-wrap: wrap;
-  }
-  #match .title {
-    display: contents;
-  }
-  #meta {
-    width: 100%;
-    order: 3;
-    margin-top: 8px;
-    padding-block: 12px 4px;
-    border-top: 1px solid var(--line);
   }
   #shelf {
     --inset: 0;
@@ -991,9 +937,6 @@ td:nth-child(1) {
   .game small {
     margin-left: 19px;
   }
-  #meta {
-    gap: 5px 14px;
-  }
   nav {
     gap: 22px;
   }
@@ -1044,11 +987,6 @@ td:nth-child(1) {
   }
   #title {
     font-size: 17px;
-  }
-  #meta {
-    --meta-icon: 13px;
-    font-size: 12px;
-    gap: 8px 14px;
   }
   #score {
     font-size: 19px;
@@ -1515,13 +1453,13 @@ td:nth-child(1) {
 #tables h3:only-of-type { display: none; }
 #tables tbody tr:last-child td { border-bottom: 0; }
 #tables tbody tr:hover { background: var(--bg); }
-#tables [data-bar] {
+td[data-bar] {
   position: relative;
   isolation: isolate;
   --start: 6px;
   --end: 6px;
 }
-#tables [data-bar]::after {
+td[data-bar]::after {
   content: "";
   position: absolute;
   z-index: -1;

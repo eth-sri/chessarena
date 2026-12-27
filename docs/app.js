@@ -6,12 +6,8 @@ const paths = {
   chat: "M21 15a3 3 0 0 1-3 3H9l-6 4V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3zM7 8h10M7 13h6",
   chevron: "M6 9l6 6 6-6",
   back: "M19 12H5m6-6-6 6 6 6",
-  sun: "M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z",
-  pawn: "M9 10a4.2 4.2 0 1 1 6 0l2 2H7l2-2m1 2c0 4-2 5-4 6v3h12v-3c-2-1-4-2-4-6M6 18h12",
   film: "M3 4h18v16H3zM3 9h18M9 4 6 9m10-5-3 5",
   bars: "M4 20v-8h4v8zM10 20V4h4v16zM16 20V9h4v11z",
-  layers: "M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5",
-  grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   search: "M17 17l4 4M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0",
   filter:
     "M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0",
@@ -20,11 +16,9 @@ const paths = {
   pause: "M6 5h4v14H6zM14 5h4v14h-4z",
   prev: "M18 5 8 12l10 7zM5 5v14",
   next: "M6 5l10 7-10 7zM19 5v14",
-  clock: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2",
   camera: "M3 6h11v12H3zM14 10l7-4v12l-7-4z",
   full: "M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5",
   download: "M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5",
-  arm: "M3 20h11m-9-1 3-8m5 8-3-9m1-3 5-2 3 4-5 4-4-3M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M19 9l2 4-2 3m-4-4 1 4",
 };
 function icon(name) {
   const i = document.createElement("i");
@@ -69,7 +63,6 @@ const rendererName = (name = "mujoco") => (name === "mujoco" ? "MuJoCo" : cap(na
 const lightingName = (name = "venue") => (name === "venue" ? "Venue lighting" : cap(name));
 const look = (s) => rendererName(s.renderer) + (s.simulator === "isaac" ? " replay" : "") + ", " + lightingName(s.lighting) +
   ({afternoon:", afternoon",clouds:", passing clouds"}[s.light_cycle] || "");
-const rigs = { stereo: "3 cameras", overhead: "Overhead + wrist", corner: "Oblique + wrist" };
 const clock = (t) => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
 const resultKey = (r) => r.display_reason || r.reason;
 const reason = (r) => {
@@ -330,6 +323,32 @@ function displayPools() {
   if (pools.length > 1) return [...pools, { title: "Awaiting first result", models: pending }];
   return [{ models: [...(pools[0]?.models ?? []), ...pending] }];
 }
+function columnBars(rows, column, name, values) {
+  const max = name === "success" ? 1 : Math.max(0, ...values.filter(Number.isFinite));
+  values.forEach((value, i) => {
+    if (!(value > 0 && max > 0)) return;
+    const cell = rows[i].cells[column];
+    cell.dataset.bar = name;
+    cell.style.setProperty("--share", Math.min(value / max, 1));
+  });
+}
+function blogRatingBars() {
+  // The post is a snapshot. Scale its bars from the published values even if standings change.
+  const table = $("blogRatings");
+  if (!table) return;
+  const rows = Array.from(table.tBodies[0].rows);
+  const column = (index, name, parse) => {
+    const values = rows.map(row => parse(row.cells[index].textContent.trim()));
+    columnBars(rows, index, name, values);
+  };
+  column(1, "rating", Number);
+  column(3, "success", text => parseFloat(text) / 100);
+  column(4, "time", text => {
+    const [, min = 0, sec] = text.match(/^(?:(\d+)m\s*)?(\d+)s$/) || [];
+    return 60 * min + Number(sec);
+  });
+  column(5, "cost", text => Number(text.replace("$", "")));
+}
 function ratings() {
   const pools = displayPools();
   const tables = $("tables");
@@ -376,17 +395,6 @@ function ratings() {
       add(metrics, "th", "", text).scope = "col";
     const body = table.createTBody();
     const tokens = (v) => v == null ? "—" : Math.round(v).toLocaleString("en-US");
-    // Each measure has its own scale. Turn success always runs from 0 to 100%.
-    const bars = [
-      [2, "rating", "rating"],
-      [4, "moves", "avg_successful_moves_per_game"],
-      [5, "success", "move_success_rate", 1],
-      [6, "tokens", "avg_output_tokens"],
-      [7, "cost", "avg_cost_usd"],
-      [8, "time", "avg_time_s"],
-    ].map(([column, name, key, limit]) => ({
-      column, name, key, max: limit ?? Math.max(0, ...p.models.map(m => m[key] ?? 0)),
-    }));
     let rank = 1;
     p.models.forEach((m, i) => {
       if (i && p.models[i - 1].rating !== m.rating) rank = i + 1;
@@ -419,12 +427,6 @@ function ratings() {
         details.setAttribute("aria-expanded", String(row.classList.toggle("expanded")));
       };
       if (m.rating == null) return;
-      for (const {column, name, key, max} of bars) {
-        if (!(m[key] > 0 && max > 0)) continue;
-        const cell = row.cells[column];
-        cell.dataset.bar = name;
-        cell.style.setProperty("--share", Math.min(m[key] / max, 1));
-      }
       const coverage = m.metered_moves + " of " + m.moves + " turns measured";
       const cache = m.cache_hit_rate == null ? "" : ", " + (m.cache_hit_rate * 100).toFixed(1) + "% of input served from cache";
       const [avg, pct, output, cost, time] = Array.from(row.cells).slice(stats.length);
@@ -446,6 +448,16 @@ function ratings() {
         " turns, including " + m.long_requests + " long-context requests" + cache;
       time.title = "Minutes and seconds on the game clock, excluding practice";
     });
+    for (const [column, name, key] of [
+      [2, "rating", "rating"],
+      [4, "moves", "avg_successful_moves_per_game"],
+      [5, "success", "move_success_rate"],
+      [6, "tokens", "avg_output_tokens"],
+      [7, "cost", "avg_cost_usd"],
+      [8, "time", "avg_time_s"],
+    ]) {
+      columnBars(body.rows, column, name, p.models.map(m => m.rating == null ? null : m[key]));
+    }
   });
 }
 let replayReplies = [];
@@ -603,8 +615,7 @@ function select(g) {
     review = null;
     return;
   }
-  const r = g.report,
-    s = r.setup;
+  const r = g.report;
   const heading = $("title");
   heading.replaceChildren();
   modelLabel(heading, r, "white");
@@ -624,27 +635,6 @@ function select(g) {
   } else if (miss) {
     $("placement").textContent = placementText(miss);
     $("placement").title = miss.san + " rejected\n" + limitText(miss) + "\nShow final board";
-  }
-  const info = $("meta");
-  $("setupToggle").setAttribute("aria-expanded", "false");
-  info.replaceChildren();
-  const infoItems = [
-    ["film", g.venue],
-    ["arm", s.white === s.black ? arm(s.white) : arm(s.white) + " / " + arm(s.black)],
-    ["layers", engineName(s) + " physics"],
-    ["sun", look(s)],
-    ["pawn", pieceLabel(s)],
-    ["grid", s.square_mm + " mm"],
-    ["camera", rigs[s.cameras]],
-    ["clock", clock(r.limits.seconds) + " + " + r.limits.increment + "s"],
-  ];
-  if (r.expert?.position_source) {
-    const source = r.expert.position_source === "referee_board" ? "referee board" : "camera position";
-    infoItems.push(["grid", r.expert.engine + " · " + source]);
-  }
-  for (const [key, text] of infoItems) {
-    const el = add(info, "span");
-    el.append(icon(key), text);
   }
   $("mediaError").hidden = true;
   $("ticks").replaceChildren();
@@ -686,7 +676,7 @@ function select(g) {
     add($("ticks"), "b").style.left = (100 * c.start) / g.timing.duration + "%";
   add($("moves"), "button", "", "Start").onclick = () => jump(0);
   setReplies(g);
-  let fullMove = Number(s.fen.split(" ")[5] || 1);
+  let fullMove = Number(r.setup.fen.split(" ")[5] || 1);
   g.turns.forEach((t, i) => {
     const b = add($("moves"), "button");
     add(b, "span", "", fullMove + (t.side === "white" ? "." : "…"));
@@ -800,12 +790,6 @@ function mediaError() {
   }
   $("mediaError").hidden = false;
 }
-function disclosure(button) {
-  button.onclick = () => {
-    button.setAttribute("aria-expanded", String(button.getAttribute("aria-expanded") !== "true"));
-  };
-}
-disclosure($("setupToggle"));
 function filterGames() {
   $("library").scrollTop = 0;
   buildShelf();
@@ -929,4 +913,5 @@ if (rendering.size) {
   }, 60000);
 }
 ratings();
+blogRatingBars();
 route();
