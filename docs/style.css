@@ -1549,7 +1549,6 @@ body:has(#games:not([hidden])) footer { display: none; }
   font-size: clamp(31px, 3vw, 45px);
   line-height: 1.13;
   font-weight: 680;
-  text-wrap: balance;
   margin-bottom: 15px;
 }
 .byline {
