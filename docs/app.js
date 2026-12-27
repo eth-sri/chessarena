@@ -2,7 +2,6 @@ const arenaName = document.title;
 const uiFont = getComputedStyle(document.body).fontFamily;
 const $ = (id) => document.getElementById(id);
 const paths = {
-  book: "M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14",
   forward: "M5 12h14m-6-6 6 6-6 6",
   chat: "M21 15a3 3 0 0 1-3 3H9l-6 4V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3zM7 8h10M7 13h6",
   chevron: "M6 9l6 6 6-6",
@@ -377,6 +376,17 @@ function ratings() {
       add(metrics, "th", "", text).scope = "col";
     const body = table.createTBody();
     const tokens = (v) => v == null ? "—" : Math.round(v).toLocaleString("en-US");
+    // Each measure has its own scale. Turn success always runs from 0 to 100%.
+    const bars = [
+      [2, "rating", "rating"],
+      [4, "moves", "avg_successful_moves_per_game"],
+      [5, "success", "move_success_rate", 1],
+      [6, "tokens", "avg_output_tokens"],
+      [7, "cost", "avg_cost_usd"],
+      [8, "time", "avg_time_s"],
+    ].map(([column, name, key, limit]) => ({
+      column, name, key, max: limit ?? Math.max(0, ...p.models.map(m => m[key] ?? 0)),
+    }));
     let rank = 1;
     p.models.forEach((m, i) => {
       if (i && p.models[i - 1].rating !== m.rating) rank = i + 1;
@@ -409,6 +419,12 @@ function ratings() {
         details.setAttribute("aria-expanded", String(row.classList.toggle("expanded")));
       };
       if (m.rating == null) return;
+      for (const {column, name, key, max} of bars) {
+        if (!(m[key] > 0 && max > 0)) continue;
+        const cell = row.cells[column];
+        cell.dataset.bar = name;
+        cell.style.setProperty("--share", Math.min(m[key] / max, 1));
+      }
       const coverage = m.metered_moves + " of " + m.moves + " turns measured";
       const cache = m.cache_hit_rate == null ? "" : ", " + (m.cache_hit_rate * 100).toFixed(1) + "% of input served from cache";
       const [avg, pct, output, cost, time] = Array.from(row.cells).slice(stats.length);
