@@ -1626,7 +1626,6 @@ body:has(#games:not([hidden])) footer { display: none; }
 #blog figure { margin: 32px 0; }
 #blog figcaption {
   text-align: center;
-  text-wrap: balance;
   font-size: 15px;
   line-height: 1.5;
   margin-bottom: 12px;
@@ -1645,8 +1644,8 @@ body:has(#games:not([hidden])) footer { display: none; }
 }
 #blog th { font-weight: 600; }
 #blog th:first-child { text-align: left; }
-#blog thead th { background: var(--lift); }
-#blog tbody tr:last-child > * { border-bottom: 0; }
+#blog :is(thead, tfoot) :is(th, td) { background: var(--lift); }
+#blog table > :last-child > tr:last-child > * { border-bottom: 0; }
 #highlight {
   border: 0;
   padding: 0;
