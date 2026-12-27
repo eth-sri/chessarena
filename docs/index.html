@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light">
 <meta name="author" content="Jasper Dekoninck, Robin Staab, Martin Vechev">
 <meta name="description" content="AI agents play chess through cameras and simulated robot arms. See the ratings, watch the games from four angles and read about the benchmark.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self' https://files.sri.inf.ethz.ch; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://files.sri.inf.ethz.ch/chessarena/replays-1225/; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self' https://files.sri.inf.ethz.ch; style-src 'self' 'unsafe-inline'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js; connect-src 'self' https://files.sri.inf.ethz.ch/chessarena/replays-1225/ https://cloudflareinsights.com/cdn-cgi/rum; base-uri 'none'; object-src 'none'">
 <title>Embodied Chess Arena</title>
 <link rel="canonical" href="https://embodiedchessarena.com/">
 <meta property="og:type" content="website">
@@ -234,5 +234,8 @@
 <video controls playsinline preload="none" id="clipVideo"></video>
 <a id="fullGame" href="#games">Watch the full game<i data-icon="forward"></i></a>
 </dialog>
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "89393584cd1b436793427b3458513034"}'></script>
+<!-- End Cloudflare Web Analytics -->
 </body>
 </html>
